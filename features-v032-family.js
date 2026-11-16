@@ -51,6 +51,11 @@
   async function profiles(force=false){
     const user=await me();if(!user||user.role!=="aluno")return [];
     const {ids}=await syncFamily(force),wanted=[user.studentId,...ids].filter(Boolean),seen=new Set(),out=[];
+    /* v0.67: a ficha do PRÓPRIO aluno nunca era buscada aqui — syncFamily só
+       traz dependentes. Num aparelho novo, ou logo depois de o Professor ligar
+       a conta à ficha, a lista saía vazia e o check-in respondia que ninguém
+       da família era elegível, que é outra coisa completamente. */
+    if(user.studentId&&!(await DB.getOne("students",user.studentId)))await syncDependent(user.studentId);
     for(const id of wanted){if(seen.has(id))continue;seen.add(id);const s=await DB.getOne("students",id);if(s&&s.active!==false)out.push({...s,isOwn:id===user.studentId,isDependent:id!==user.studentId})}
     return out;
   }
@@ -139,7 +144,56 @@
   function scan(raw){let code=String(raw||"").trim(),sessionId="";try{const u=new URL(code,location.href);sessionId=u.searchParams.get("ci")||"";code=u.searchParams.get("c")||code}catch{}const m=code.match(/\b(\d{6})\b/);if(m)code=m[1];return {sessionId,code}}
   async function eligible(list,sessionId){const sess=sessionId?await DB.getOne("classSessions",sessionId):activeSession(await getSessions());if(!sess?.scheduleId)return list;const sc=await DB.getOne("classSchedule",sess.scheduleId);if(!sc||!sc.track||sc.track==="todos")return list;return list.filter(p=>sc.track==="kids"?p.graduationTrack==="kids":p.graduationTrack!=="kids")}
   async function checkOne(id,sessionId,code){const s=await DB.getOne("students",id);if(!s)return {name:"Aluno",ok:false,reason:"perfil não carregado"};if(["pendente","verificar","bloqueado"].includes(s.payment))return {name:s.name,ok:false,reason:"pagamento precisa ser verificado pelo Professor"};const a=await DB.getAll("attendance");if(a.some(x=>x.studentId===id&&x.sessionId===sessionId))return {name:s.name,ok:false,reason:"check-in já realizado"};await registerAttendance(id,"qr-codigo",sessionId,{checkinCode:code});return {name:s.name,ok:true}}
-  window.familyCheckinEntryV032=async(sessionId,raw)=>{const user=await me();if(user?.role!=="aluno"){toast("Este QR é para aluno/responsável.");return}const p=scan(raw);sessionId=p.sessionId||sessionId||activeSession(await getSessions())?.id||"";if(!sessionId){toast("Aula não encontrada.");return}if(!/^\d{6}$/.test(p.code)){toast("Código inválido.");return}let list=await eligible(await profiles(true),sessionId);if(!list.length){toast("Nenhum perfil da família é elegível para esta aula.");return}if(list.length===1)return confirmFamilyCheckinV032(sessionId,p.code,[list[0].id]);showModal(`<h3>✅ Quem vai fazer check-in?</h3><p class="small muted">Marque quem está entrando nesta aula.</p><div class="list">${list.map(s=>`<label class="list-item" style="cursor:pointer"><input type="checkbox" class="famCheck" value="${escF(s.id)}" style="width:22px;height:22px">${studentAvatar(s)}<div><strong>${escF(s.name)}</strong><span class="small muted">${s.isDependent?"Dependente":"Meu perfil"}</span></div></label>`).join("")}</div><button class="btn primary full" onclick="confirmFamilyCheckinV032('${escF(sessionId)}','${escF(p.code)}')">Confirmar check-in</button>`)};
+  window.familyCheckinEntryV032=async(sessionId,raw)=>{const user=await me();if(user?.role!=="aluno"){toast("Este QR é para aluno/responsável.");return}const p=scan(raw);sessionId=p.sessionId||sessionId||activeSession(await getSessions())?.id||"";if(!sessionId){toast("Aula não encontrada.");return}if(!/^\d{6}$/.test(p.code)){toast("Código inválido.");return}let list=await eligible(await profiles(true),sessionId);if(!list.length){await explicaSemPerfilV067(sessionId,p.code);return}if(list.length===1)return confirmFamilyCheckinV032(sessionId,p.code,[list[0].id]);showModal(`<h3>✅ Quem vai fazer check-in?</h3><p class="small muted">Marque quem está entrando nesta aula.</p><div class="list">${list.map(s=>`<label class="list-item" style="cursor:pointer"><input type="checkbox" class="famCheck" value="${escF(s.id)}" style="width:22px;height:22px">${studentAvatar(s)}<div><strong>${escF(s.name)}</strong><span class="small muted">${s.isDependent?"Dependente":"Meu perfil"}</span></div></label>`).join("")}</div><button class="btn primary full" onclick="confirmFamilyCheckinV032('${escF(sessionId)}','${escF(p.code)}')">Confirmar check-in</button>`)};
+  /* v0.67: por que o check-in não saiu.
+     Antes, qualquer um destes quatro casos dava a mesma frase — "nenhum perfil
+     da família é elegível" — que faz o aluno achar que foi barrado por uma
+     regra da aula, quando quase sempre é a conta sem ficha ligada. */
+  async function motivoSemPerfilV067(sessionId){
+    const user=await me();
+    const fam=await familyAccess();
+    /* A ordem importa: vai do mais básico (não há ficha nenhuma) para o mais
+       específico (há ficha, mas a aula é de outra turma). */
+    const querid=[user&&user.studentId,...(fam.ids||[])].filter(Boolean);
+    if(!querid.length)
+      return {t:"Sua conta ainda não está ligada a uma ficha",
+        m:"Você entrou no aplicativo, mas a sua conta ainda não foi ligada à sua ficha de aluno. Sem isso o app não sabe quem está fazendo o check-in.",
+        acao:"Peça ao Professor: <b>Alunos → sua conta → Liberar acesso</b>, escolhendo a sua ficha."};
+    const fichas=[];
+    for(const id of querid){const f=await DB.getOne("students",id);if(f)fichas.push(f)}
+    if(!fichas.length)
+      return {t:"Sua ficha ainda não chegou neste aparelho",
+        m:"A conta está ligada a uma ficha, mas os dados dela ainda não desceram para este celular.",
+        acao:"", sincronizar:true};
+    if(!fichas.some(f=>f.active!==false))
+      return {t:"Sua ficha está arquivada",
+        m:"Fichas arquivadas não entram em aula.",
+        acao:"Fale com o Professor para reativar."};
+    const sess=sessionId?await DB.getOne("classSessions",sessionId):null;
+    const sc=sess&&sess.scheduleId?await DB.getOne("classSchedule",sess.scheduleId):null;
+    if(sc&&sc.track&&sc.track!=="todos")
+      return {t:"Esta aula é de outra turma",
+        m:`A aula é da turma <b>${sc.track==="kids"?"Kids":"Adulto"}</b>, e nenhum perfil da sua família é dessa turma.`,
+        acao:"Se estiver errado, o Professor ajusta a turma na ficha."};
+    return {t:"Não deu para identificar quem está entrando",
+      m:"A conta não tem nenhum perfil disponível para esta aula.",
+      acao:"Mostre esta tela ao Professor."};
+  }
+  window.explicaSemPerfilV067=async function(sessionId,code){
+    const r=await motivoSemPerfilV067(sessionId);
+    showModal(`<h3>⚠️ ${r.t}</h3><p>${r.m}</p>${r.acao?`<div class="notice small">${r.acao}</div>`:""}
+      ${r.sincronizar?`<button class="btn primary full" style="margin-top:10px" onclick="sincronizaETentaV067('${escF(sessionId)}','${escF(code||"")}')">🔄 Sincronizar e tentar de novo</button>`:""}
+      <button class="btn secondary full" style="margin-top:8px" onclick="closeModal()">Fechar</button>`);
+  };
+  window.sincronizaETentaV067=async function(sessionId,code){
+    toast("Sincronizando…");
+    try{await TonicaoCloud.syncNow({silent:true})}catch(e){}
+    try{await syncDependent((await me())?.studentId)}catch(e){}
+    closeModal();
+    if(code)return familyCheckinEntryV032(sessionId,code);
+    toast("Pronto. Tente o check-in de novo.");
+  };
+
   window.confirmFamilyCheckinV032=async(sessionId,code,ids=null)=>{const selected=ids||[...document.querySelectorAll(".famCheck:checked")].map(x=>x.value);if(!selected.length){toast("Selecione pelo menos uma pessoa.");return}const results=[];for(const id of selected)try{results.push(await checkOne(id,sessionId,code))}catch(e){const s=await DB.getOne("students",id);results.push({name:s?.name||"Aluno",ok:false,reason:e.message||"falha"})}try{if(F()?.configured&&navigator.onLine)await TonicaoCloud.syncNow({silent:true})}catch{}closeModal();const ok=results.filter(x=>x.ok),bad=results.filter(x=>!x.ok);showModal(`<div style="text-align:center"><div style="font-size:58px">${ok.length?"✅":"⚠️"}</div><h3>${ok.length?`${ok.length} check-in(s) enviado(s)`:"Nenhum check-in realizado"}</h3>${ok.length?`<p>${ok.map(x=>escF(x.name)).join(", ")}</p>`:""}${bad.length?`<div class="notice payment" style="text-align:left">${bad.map(x=>`<div><strong>${escF(x.name)}:</strong> ${escF(x.reason)}</div>`).join("")}</div>`:""}<button class="btn primary full" onclick="closeModal()">OK</button></div>`)};
 
   const baseCheck=window.studentCheckinByCode;
