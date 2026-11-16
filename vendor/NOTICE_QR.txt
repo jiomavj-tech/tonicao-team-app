@@ -1,3 +1,6 @@
 QRCode generation engine bundled from the QRCode vendor included with qrcode-terminal.
 Original QRCode for JavaScript copyright (c) 2009 Kazuhiko Arase, MIT licensed.
 The word QR Code is a registered trademark of DENSO WAVE INCORPORATED.
+
+QR reading engine: jsQR 1.4.0 (https://github.com/cozmo/jsQR),
+Copyright (c) 2017 Cosmo Wolfe, Apache License 2.0.

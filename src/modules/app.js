@@ -967,9 +967,9 @@ async function studentCheckinWithInput(id){await studentCheckinByCode(id,(docume
 async function studentCheckinByCode(id,code){const session=activeSession(await getSessions());if(!session){toast("Não há aula aberta.");return}if(!/^\d{6}$/.test(code)){toast("Digite os 6 números do código.");return}if(session.code&&code!==session.code){toast("Código inválido.");return}const s=await DB.getOne("students",id);if(!s){toast("Sua conta ainda não está vinculada a uma ficha de aluno. Fale com o Professor.");return}if(["pendente","verificar","bloqueado"].includes(s.payment)){showModal(`<h3>⚠️ Autorização necessária</h3><p>Situação de pagamento: <strong>${s.payment}</strong>.</p><p class="small muted">O professor pode liberar o mês ou registrar a presença manualmente.</p><button class="btn secondary full" onclick="closeModal()">Fechar</button>`);return}await registerAttendance(id,"qr-codigo",session.id,{checkinCode:code})}
 async function startQrScanner(studentId){
   if(!navigator.mediaDevices?.getUserMedia){toast("Câmera não disponível.");return}
-  if(typeof BarcodeDetector==="undefined"){toast("Leitor QR nativo indisponível. Digite o código.");return}
+  if(!TonicaoQRReader.disponivel()){toast("Leitura de QR não disponível neste navegador. Digite o código de 6 dígitos.");return}
   showModal(`<h3>Ler QR da aula</h3><video id="qrVideo" autoplay playsinline class="qr-video"></video><p class="small muted">Aponte para o QR exibido no celular do professor.</p><button class="btn secondary full" onclick="closeModal()">Cancelar</button>`);
-  try{qrStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});const v=document.getElementById("qrVideo");v.srcObject=qrStream;await v.play();const detector=new BarcodeDetector({formats:["qr_code"]});const tick=async()=>{if(!qrStream)return;try{const codes=await detector.detect(v);if(codes[0]?.rawValue){const value=codes[0].rawValue.trim();closeModal();await studentCheckinByCode(studentId,value);return}}catch{}qrTimer=setTimeout(tick,350)};tick()}catch(e){closeModal();toast("Não foi possível abrir a câmera.")}
+  try{qrStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});const v=document.getElementById("qrVideo");v.srcObject=qrStream;await v.play();const tick=async()=>{if(!qrStream)return;try{const value=await TonicaoQRReader.ler(v);if(value){closeModal();await studentCheckinByCode(studentId,value);return}}catch{}qrTimer=setTimeout(tick,350)};tick()}catch(e){closeModal();toast("Não foi possível abrir a câmera.")}
 }
 async function awardAttendanceEffectsV027(studentId,sessionId,attendanceId){
   const ledgerId=`pts-att-${attendanceId}`;
@@ -2062,17 +2062,15 @@ async function downloadSelectedStudentSync(){
 
 
 async function scanInviteQr(){
-  if(!("BarcodeDetector" in window)){toast("Leitura de QR não disponível neste navegador. Cole o convite.");return}
+  if(!TonicaoQRReader.disponivel()){toast("Leitura de QR não disponível neste navegador. Cole o convite.");return}
   showModal(`<h3>Ler convite</h3><video id="inviteQrVideo" playsinline autoplay muted style="width:100%;border-radius:16px;background:#111"></video><p class="small muted">Aponte para o QR gerado no aparelho do professor.</p><button class="btn secondary full" onclick="closeModal()">Cancelar</button>`);
   try{
     qrStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}}});
     const video=document.getElementById("inviteQrVideo");video.srcObject=qrStream;await video.play();
-    const detector=new BarcodeDetector({formats:["qr_code"]});
     const tick=async()=>{
       if(!document.getElementById("inviteQrVideo"))return;
       try{
-        const codes=await detector.detect(video);
-        const token=codes?.[0]?.rawValue;
+        const token=await TonicaoQRReader.ler(video);
         if(token&&token.startsWith("TONICAO1.")){
           stopQrCamera();
           try{
@@ -2932,7 +2930,7 @@ async function applyAuthRole(){
 function authRoleLabel(u){return TonicaoAuth.ROLE_LABEL[u?.role]||"Usuário";}
 
 async function renderAll(){const authUser=await applyAuthRole();if(!authUser)return;await processInviteFromUrl();const settings=await getSettings();if(!(await renderAcademyAccessGate(authUser)))return;document.getElementById("roleSelect").value=settings.role;document.querySelector(".brand h1").textContent=`${settings.academyName||settings.academy||"Tonicão Team"} ${settings.unitName||settings.unit?"• "+(settings.unitName||settings.unit):""}`;
-document.getElementById("topSubtitle").textContent=`${authRoleLabel(authUser)} • offline-first • v0.65`;if(settings.role==="professor")await renderProfessorHome();else await renderStudentHome();await renderCheckin();await renderStudents();await renderGraduation();await renderMore(currentMoreMode||"menu");updateGlobalBack();await TonicaoNotifications?.syncInbox?.({showDevice:true});if(settings.role==="professor")dispatchDeviceAlerts(false)}
+document.getElementById("topSubtitle").textContent=`${authRoleLabel(authUser)} • offline-first • v0.66`;if(settings.role==="professor")await renderProfessorHome();else await renderStudentHome();await renderCheckin();await renderStudents();await renderGraduation();await renderMore(currentMoreMode||"menu");updateGlobalBack();await TonicaoNotifications?.syncInbox?.({showDevice:true});if(settings.role==="professor")dispatchDeviceAlerts(false)}
 document.getElementById("roleSelect").addEventListener("change",()=>{});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 (async()=>{await ensureSeed();await ensureProductionCleanV22();try{const _s=await getSettings();if(!_s.sanitizedV021){await DB.sanitizeAllStores();const s2=await getSettings();s2.sanitizedV021=true;await DB.rawPut("settings",s2)}}catch(e){console.warn("Limpeza v0.23",e)}await ensureDefaultV05Data();await ensurePilotHistoryV08();await ensurePilotTimelineV09();await ensureGraduationTracksV14();await ensureOfficialMaterialsV18();await ensureRoleHierarchyV16();await ensureV027Migrations();if(await renderAuthGate())await renderAll()})();
