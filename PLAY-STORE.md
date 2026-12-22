@@ -16,17 +16,40 @@ Quando o site atualiza, o app atualiza junto, sem mandar nada de novo para a loj
    com a conta Google que você quer que apareça. Taxa única de **US$ 25** no cartão de crédito
    (pré-pago não serve). O Google pede documento com foto e cartão no seu nome.
 2. **Verificar um celular Android** pelo app Play Console (o Google exige para conta pessoal).
-3. **Aprovar a mudança no GitHub** (o botão "Merge" da versão separada).
+3. **Aprovar a mudança no GitHub** (o botão "Merge" da versão separada), para o link
+   da política de privacidade passar a funcionar.
 
 ## Depois que a conta existir
-4. **Chave de envio**: o Claude cria a chave e guarda nos "Secrets" do GitHub
-   (cofre do GitHub, fora do código). Você não precisa guardar nada: se a chave se perder,
-   o Google troca ela pelo suporte, porque a chave que vale de verdade fica com o Google
-   (Assinatura de apps do Google Play, que vem ligada por padrão).
-5. **Baixar o `.aab`**: GitHub → Actions → "Montar app Android" → no fim da página, o arquivo.
-6. **Play Console** → Criar app → Testes → **Teste fechado** → enviar o `.aab`.
-7. **Preencher a página da loja** com os textos e imagens da pasta `loja/`.
-   Tire 2 a 4 capturas de tela do app no seu celular.
+
+### 4. Gerar o arquivo do app e a chave de envio (é sua parte, no computador)
+O jeito mais fácil, sem instalar nada:
+1. No computador, abra **pwabuilder.com** e cole o endereço do app:
+   `https://jiomavj-tech.github.io/tonicao-team-app/`
+2. Toque em **Package for stores** → **Android** → **Generate package**.
+3. Em **Options**, no campo **Package ID**, coloque exatamente:
+   `io.github.jiomavjtech.tonicaoteam` (esse nome não pode mudar depois).
+4. Baixe o arquivo **.zip**. Dentro dele vêm:
+   - o arquivo do app (**.aab**), que vai para a Play Store;
+   - a **chave de envio** (arquivo `.keystore`) e um texto com a **senha** dela.
+
+### 5. Guardar a chave com segurança
+- Guarde o .zip inteiro em **dois lugares só seus**: um pen drive e uma pasta
+  privada do seu Google Drive (sem compartilhar com ninguém).
+- Não coloque a chave nem a senha no GitHub, no WhatsApp nem em e-mail.
+- Se um dia perder a chave, não perde o app: o Google troca a chave de envio pelo
+  suporte, porque a chave que vale de verdade fica com o Google (próximo passo).
+
+### 6. Assinatura de apps do Google Play
+- No Play Console → Criar app → Testes → **Teste fechado** → **Criar versão**.
+- Na primeira versão, deixe marcado **"Usar a assinatura de apps do Google Play"**
+  (vem marcado por padrão). Envie o arquivo **.aab** do zip.
+
+### 7. Página da loja
+Preencha com os textos e imagens da pasta `loja/`.
+Tire 2 a 4 capturas de tela do app no seu celular.
+
+> A automação do GitHub (`android-play.yml`) continua aqui como opção para depois:
+> ela monta o app sozinha se a chave for colocada no cofre (Secrets) do repositório.
 
 ## Teste fechado (obrigatório para conta pessoal nova)
 - Pelo menos **12 alunos** com Android, inscritos **14 dias seguidos**.
