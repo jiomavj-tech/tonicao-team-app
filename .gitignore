@@ -5,3 +5,10 @@ __pycache__/
 .DS_Store
 backup-atual.json
 backup-anterior.json
+# Android (Play Store)
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.jks
+*.keystore
