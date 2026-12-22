@@ -92,7 +92,7 @@
   };
 
   window.submitDependentV032=async()=>{
-    const user=await me(),name=document.getElementById("famChildName")?.value.trim(),birth=document.getElementById("famChildBirth")?.value;
+    const user=await me(),name=(document.getElementById("famChildName")?.value||"").replace(/[<>"`]/g,"").trim(),birth=document.getElementById("famChildBirth")?.value;
     if(!name||!birth){toast("Informe nome e nascimento.");return}if(!document.getElementById("famConsent")?.checked){toast("Confirme a autorização.");return}
     const own=user?.studentId?await DB.getOne("students",user.studentId):null,now=new Date().toISOString(),id=rid("famreq");
     const req={name,phone:"",birth,graduationTrack:"kids",belt:document.getElementById("famBelt").value||"Branca",stripes:Number(document.getElementById("famStripes").value||0),guardianName:user?.name||own?.name||"Responsável",guardianPhone:own?.phone||"",guardianUserId:F()?.auth?.currentUser?.uid||user?.id||"",guardianStudentId:user?.studentId||"",relationship:document.getElementById("famRelation").value,status:"pending",source:"family",inviteToken:id,privacyConsentAt:now,guardianConsentAt:now,createdAt:now};
