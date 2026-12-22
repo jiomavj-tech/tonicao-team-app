@@ -1,11 +1,11 @@
-const CACHE="tonicao-v0.67.0";
+const CACHE="tonicao-v0.68.0";
 const ASSETS=["./", "./index.html", "./features-v032-family.js", "./assets/icon-192.png", "./assets/icon-512.png", "./manifest.json", "./vendor/qrcode-bundle.js", "./vendor/jsqr.js", "./assets/logo-tonicao.jpg", "./assets/exame-faixa-azul-2026.pdf", "./assets/exame-faixa-roxa-2026.pdf", "./assets/exame-faixa-marrom-2026.pdf", "./assets/exame-faixa-preta-2026.pdf", "./assets/institucional-sistema-pontuacao.jpg", "./assets/institucional-etiqueta-dojo.jpg", "./assets/referencia-graduacao-ibjjf.jpg", "./assets/galeria-retratos-ct-01.jpg", "./assets/galeria-retratos-ct-02.jpg", "./assets/galeria-retrato-ct-03.jpg", "./assets/identidade-lutar-e-crescer.jpg", "./assets/identidade-fernando-carvalho-bjj.jpg", "./assets/institucional-regras-ct.jpg"];
 // v0.21: API e outros domínios NUNCA passam pelo cache; HTML/JS/CSS buscam a versão nova primeiro.
 self.addEventListener("install",e=>{
   e.waitUntil(caches.open(CACHE).then(c=>Promise.all(ASSETS.map(a=>c.add(a).catch(()=>null)))));
   self.skipWaiting();
 });
-self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))));self.clients.claim()});
+self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE&&k.startsWith("tonicao-")).map(k=>caches.delete(k)))));self.clients.claim()});
 self.addEventListener("fetch",e=>{
   const req=e.request;
   if(req.method!=="GET")return;
