@@ -1,0 +1,28 @@
+// Campeonato: professor cria evento com tabela de pontos, lança 1º lugar e o aluno ganha os pontos.
+import { abrir, entrar, ler, listar } from './lib.mjs';
+const res = []; const ok = (n, c, x = '') => res.push(`${c ? 'OK   ' : 'FALHA'} ${n}${x ? ' — ' + x : ''}`);
+const A = 'academies/tonicao-sul-ilha'; const TIT = 'Copa da Ilha ' + Date.now();
+const P = await abrir();
+await entrar(P.page, 'prof@teste.com', 'senha123');
+const antes = await P.page.evaluate(async () => (await DB.getOne('students', 'stu1'))?.points || 0);
+await P.page.evaluate(async () => { await newEventModal(); }); await P.page.waitForTimeout(500);
+const presets = await P.page.$$eval('#evPreset option', o => o.map(x => x.value + ':' + x.textContent));
+await P.page.fill('#evTitle', TIT);
+await P.page.evaluate(async () => { await saveEvent(); }); await P.page.waitForTimeout(800);
+const ev = await P.page.evaluate(async T => (await DB.getAll('events')).find(e => e.title === T), TIT);
+ok('evento criado com tabela de pontos', !!ev && ev.scoring?.categoria, 'presets=' + presets.join(' | '));
+const esperado = Number(ev?.scoring?.categoria?.primeiro || 0);
+await P.page.evaluate(async id => { await scoreEventModal(id); }, ev.id); await P.page.waitForTimeout(500);
+await P.page.selectOption('#score-stu1', 'categoria:primeiro');
+await P.page.evaluate(async id => { await applyEventScores(id); await TonicaoCloud.syncNow?.(); }, ev.id); await P.page.waitForTimeout(4500);
+const pub = await ler(`${A}/studentsPublic/stu1`); const j = pub?.fields?.json?.stringValue ? JSON.parse(pub.fields.json.stringValue) : {};
+ok('pontos do 1º lugar somados ao aluno', (j.points || 0) === antes + esperado && esperado > 0, `antes=${antes} +${esperado} agora=${j.points}`);
+const led = await listar(`${A}/pointsLedger`);
+ok('lançamento no extrato do servidor', led.some(d => d.name.endsWith('pts-event-' + ev.id + '-stu1') && JSON.parse(d.fields.json.stringValue).points === esperado));
+await P.page.evaluate(async id => { await scoreEventModal(id); }, ev.id); await P.page.waitForTimeout(400);
+await P.page.selectOption('#score-stu1', 'categoria:primeiro');
+await P.page.evaluate(async id => { await applyEventScores(id); }, ev.id); await P.page.waitForTimeout(800);
+const depois2 = await P.page.evaluate(async () => (await DB.getOne('students', 'stu1'))?.points || 0);
+ok('lançar de novo o mesmo evento não soma duas vezes', depois2 === antes + esperado, 'pontos=' + depois2);
+ok('sem erro de JavaScript', !P.erros.some(e => e.startsWith('ERRO JS')), P.erros.filter(e => e.startsWith('ERRO JS')).join(' | '));
+console.log(res.join('\n')); await P.b.close();
