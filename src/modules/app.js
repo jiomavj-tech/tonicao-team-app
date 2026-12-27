@@ -1493,11 +1493,20 @@ function downloadJsonV027(name,obj){
 async function exportMyDataV027(){
   const me=await TonicaoAuth.currentUser(),settings=await getSettings();
   const out={exportedAt:new Date().toISOString(),academyId:settings.academyId||currentAcademyIdV027(),account:me?{id:me.id,name:me.name,email:me.email||"",username:me.username||"",role:me.role,studentId:me.studentId||""}:null};
+  // v0.99.1: inclui a foto, as marcações de aula e os dados de cada dependente (filho) da conta.
+  const LIGADOS_V0991=["attendance","gradingHistory","gradingAssignments","gradingReminders","pointsLedger","paymentStatus","classBookings"];
+  const dadosDe=async sid=>{const r={student:await DB.getOne("students",sid)||null,photo:(await DB.getOne("studentPhotos",sid))?.photo||""};for(const st of LIGADOS_V0991){try{r[st]=(await DB.getAll(st)).filter(x=>x.studentId===sid)}catch(e){r[st]=[]}}return r};
   if(me?.role==="aluno"&&me.studentId){
     out.student=await DB.getOne("students",me.studentId);
     for(const st of ["attendance","gradingHistory","gradingAssignments","gradingReminders","pointsLedger","paymentStatus","notifications"]){
       out[st]=(await DB.getAll(st)).filter(x=>x.studentId===me.studentId||x.targetStudentId===me.studentId||(!x.studentId&&!x.targetStudentId&&st==="notifications"))
     }
+    out.photo=(await DB.getOne("studentPhotos",me.studentId))?.photo||"";
+    out.classBookings=(await DB.getAll("classBookings")).filter(x=>x.studentId===me.studentId);
+  }
+  if(me?.role==="aluno"){
+    const deps=(Array.isArray(settings.familyDependentStudentIds)?settings.familyDependentStudentIds:[]).filter(id=>id&&id!==me.studentId);
+    if(deps.length){out.dependentes=[];for(const sid of deps)out.dependentes.push(await dadosDe(sid))}
   }
   downloadJsonV027(`meus-dados-${out.academyId}-${todayISO()}.json`,out);
   toast("Arquivo com seus dados preparado.")
@@ -2953,7 +2962,7 @@ async function applyAuthRole(){
 function authRoleLabel(u){return TonicaoAuth.ROLE_LABEL[u?.role]||"Usuário";}
 
 async function renderAll(){const authUser=await applyAuthRole();if(!authUser)return;await processInviteFromUrl();const settings=await getSettings();if(!(await renderAcademyAccessGate(authUser)))return;document.getElementById("roleSelect").value=settings.role;document.querySelector(".brand h1").textContent=`${settings.academyName||settings.academy||"Tonicão Team"} ${settings.unitName||settings.unit?"• "+(settings.unitName||settings.unit):""}`;
-document.getElementById("topSubtitle").textContent=`${authRoleLabel(authUser)} • v0.99`;if(settings.role==="professor")await renderProfessorHome();else await renderStudentHome();await renderCheckin();await renderStudents();await renderGraduation();await renderMore(currentMoreMode||"menu");updateGlobalBack();await TonicaoNotifications?.syncInbox?.({showDevice:true});if(settings.role==="professor")dispatchDeviceAlerts(false)}
+document.getElementById("topSubtitle").textContent=`${authRoleLabel(authUser)} • v0.99.1`;if(settings.role==="professor")await renderProfessorHome();else await renderStudentHome();await renderCheckin();await renderStudents();await renderGraduation();await renderMore(currentMoreMode||"menu");updateGlobalBack();await TonicaoNotifications?.syncInbox?.({showDevice:true});if(settings.role==="professor")dispatchDeviceAlerts(false)}
 document.getElementById("roleSelect").addEventListener("change",()=>{});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 (async()=>{await ensureSeed();await ensureProductionCleanV22();try{const _s=await getSettings();if(!_s.sanitizedV021){await DB.sanitizeAllStores();const s2=await getSettings();s2.sanitizedV021=true;await DB.rawPut("settings",s2)}}catch(e){console.warn("Limpeza v0.23",e)}await ensureDefaultV05Data();await ensurePilotHistoryV08();await ensurePilotTimelineV09();await ensureGraduationTracksV14();await ensureOfficialMaterialsV18();await ensureRoleHierarchyV16();await ensureV027Migrations();if(await renderAuthGate())await renderAll()})();

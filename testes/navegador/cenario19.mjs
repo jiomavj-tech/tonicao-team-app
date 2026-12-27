@@ -3,7 +3,7 @@ import http from 'node:http';
 let atraso = 0, novaVersao = false;
 const proxy = http.createServer((req, res) => {
   const ir = () => { const h = { ...req.headers }; delete h['accept-encoding']; const p = http.request({ host: '127.0.0.1', port: 5500, path: req.url, method: req.method, headers: h }, r => {
-      if (novaVersao && /index\.html$|\/$/.test(req.url.split('?')[0]) && r.statusCode === 200) { let b = ''; r.setEncoding('utf8'); r.on('data', d => b += d); r.on('end', () => { const hd = { ...r.headers }; delete hd['content-length']; delete hd.etag; delete hd['last-modified']; res.writeHead(200, hd); res.end(b.replace(/v0\.\d+(?=[<`])/g, 'v9.99')); }); return; }
+      if (novaVersao && /index\.html$|\/$/.test(req.url.split('?')[0]) && r.statusCode === 200) { let b = ''; r.setEncoding('utf8'); r.on('data', d => b += d); r.on('end', () => { const hd = { ...r.headers }; delete hd['content-length']; delete hd.etag; delete hd['last-modified']; res.writeHead(200, hd); res.end(b.replace(/v0\.\d+(\.\d+)?(?=[<`])/g, 'v9.99')); }); return; }
       res.writeHead(r.statusCode, r.headers); r.pipe(res); }); p.on('error', () => { try { res.writeHead(502); res.end(); } catch (e) {} }); req.pipe(p); };
   const codigo = /\.(html|js|css|json)$|\/$/.test(req.url.split('?')[0]);
   if (atraso && codigo) setTimeout(ir, atraso); else ir();
