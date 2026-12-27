@@ -38,3 +38,6 @@ window.TONICAO_APP_CONFIG=Object.freeze({
   publicAppUrl:"https://jiomavj-tech.github.io/tonicao-team-app/",
   allowedApiHosts:[]
 });
+
+/* v0.99.2: "1 presença / 3 presenças" em vez de "presença(s)". plural(3,"aula") → "3 aulas". */
+function plural(n,um,varios){n=Number(n)||0;if(!varios)varios=/ção$/.test(um)?um.replace(/ção$/,"ções"):/ão$/.test(um)?um.replace(/ão$/,"ões"):um+"s";return n+" "+(n===1?um:varios)}

@@ -27,7 +27,7 @@
     showModal(`<h3>😴 Alunos sumidos</h3>
       <div class="actions" style="margin-bottom:10px">${[7,14,30].map(d=>`<button class="btn ${d===min?"primary":"secondary"}" onclick="absentModalV031(${d})">+${d} dias</button>`).join("")}</div>
       <div class="list">${list.length?list.map(({s,last,days,contacted})=>`<div class="list-item" style="cursor:default">${studentAvatar(s)}<div class="meta" style="flex:1"><strong>${esc(s.name)}</strong>
-        <span class="small muted">${last?`último treino ${fmtDate(last)} • ${days} dia(s)`:"nenhuma presença registrada"}${contacted?` • 📨 contatado ${fmtDate(contacted.slice(0,10))}`:""}</span></div>
+        <span class="small muted">${last?`último treino ${fmtDate(last)} • ${plural(days,"dia")}`:"nenhuma presença registrada"}${contacted?` • 📨 contatado ${fmtDate(contacted.slice(0,10))}`:""}</span></div>
         ${s.phone?`<button class="btn green" onclick="absentWhatsV031('${esc(s.id)}')">💬</button>`:`<span class="small muted">sem telefone</span>`}</div>`).join(""):`<div class="notice">Ninguém sumido há mais de ${min} dias. 💪</div>`}</div>
       <p class="small muted" style="margin-top:10px">Mandar uma mensagem cedo é o que mais evita que o aluno desista.</p>`);
   };
@@ -158,7 +158,7 @@
       const box=document.createElement("div");box.dataset.v031="1";
       box.innerHTML=card("🎯","Prontos para avaliar","Atingiram a referência de treinos",ready,"readyModalV031()",ready?"green":"")+
         card("😴","Alunos sumidos","Sem treinar há 7 dias ou mais",absent,"absentModalV031(7)",absent?"amber":"")+
-        card("📝","Diário de aula",unlogged?`${unlogged} aula(s) da semana sem anotação`:"Tudo anotado",unlogged,"lessonLogListV031()",unlogged?"amber":"green");
+        card("📝","Diário de aula",unlogged?`${plural(unlogged,"aula")} da semana sem anotação`:"Tudo anotado",unlogged,"lessonLogListV031()",unlogged?"amber":"green");
       const hero=home.querySelector(".hero");if(hero&&hero.nextSibling)home.insertBefore(box,hero.nextSibling);else home.prepend(box);
     }catch(e){console.warn("v0.31 home",e)}
     return r;

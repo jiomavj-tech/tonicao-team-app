@@ -46,7 +46,7 @@
       box.innerHTML=`<div class="op-num"><b>${profs}</b>professor(es)</div>`;
       const al=document.getElementById("opPend");
       if(al){
-        if(pend)al.innerHTML=`<button class="op-alert" onclick="abrirNoMaisV047('users')">⏳ ${pend} conta(s) aguardando liberação — toque para liberar</button>`;
+        if(pend)al.innerHTML=`<button class="op-alert" onclick="abrirNoMaisV047('users')">⏳ ${plural(pend,"conta")} aguardando liberação — toque para liberar</button>`;
         else al.innerHTML="";
       }
     }catch(e){box.innerHTML=`<div class="op-num" style="color:#9aa0a6">servidor não respondeu</div>`}
