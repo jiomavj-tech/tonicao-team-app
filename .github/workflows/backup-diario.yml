@@ -1,0 +1,57 @@
+name: Backup diário
+
+# Ainda DESLIGADO: só roda pelo botão "Run workflow". Para ligar todo dia às 3h (Brasília),
+# depois de fazer os passos do BACKUP.md, tire o # das duas linhas abaixo.
+on:
+  workflow_dispatch:
+#  schedule:
+#    - cron: "0 6 * * *"
+
+permissions:
+  contents: read   # este robô nunca grava no repositório do app (que é público)
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    env:
+      DESTINO: jiomavj-tech/tonicao-backup   # repositório PRIVADO que recebe a cópia
+    steps:
+      - name: Conferir os segredos
+        env:
+          KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}
+        run: |
+          [ -n "$KEY" ] || { echo "Segredo FIREBASE_SERVICE_ACCOUNT não encontrado"; exit 1; }
+          [ -n "$TOKEN" ] || { echo "Segredo BACKUP_REPO_TOKEN não encontrado (veja BACKUP.md)"; exit 1; }
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Gravar a chave
+        env:
+          KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          printf '%s' "$KEY" > /home/runner/key.json
+          node -e "const k=require('/home/runner/key.json'); if(!k.client_email) throw new Error('A chave FIREBASE_SERVICE_ACCOUNT está incompleta')"
+      - name: Ler o Firebase
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: /home/runner/key.json
+        run: |
+          mkdir -p /home/runner/b && cd /home/runner/b && npm init -y >/dev/null && npm i -s firebase-admin@12
+          cp "$GITHUB_WORKSPACE/ferramentas/backup-firestore.mjs" .
+          node backup-firestore.mjs /home/runner/backup-novo.json
+      - name: Guardar no repositório privado
+        env:
+          TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}
+        run: |
+          git clone -q "https://x-access-token:${TOKEN}@github.com/${DESTINO}.git" /home/runner/destino
+          cd /home/runner/destino
+          [ -f backup-atual.json ] && mv backup-atual.json backup-anterior.json
+          mv /home/runner/backup-novo.json backup-atual.json
+          git add -A
+          git -c user.name="backup-robo" -c user.email="backup-robo@users.noreply.github.com" commit -q -m "Backup $(date -u +%Y-%m-%d)" || { echo "Nada mudou desde ontem"; exit 0; }
+          git push -q
+          echo "Backup guardado."
+      - name: Apagar a chave
+        if: always()
+        run: rm -f /home/runner/key.json /home/runner/backup-novo.json

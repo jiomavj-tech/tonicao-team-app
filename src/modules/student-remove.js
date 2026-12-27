@@ -51,7 +51,7 @@
     const primeiro=String(s.name||"").trim().split(" ")[0];
     showModal(`<h3>🗑️ Excluir ${esc(s.name)}</h3>
       <div class="notice payment small"><strong>Isto não tem volta</strong>
-        <div class="small">A ficha, as presenças, os pontos e as graduações desta pessoa somem deste celular e do servidor. Nenhum backup é feito automaticamente.</div></div>
+        <div class="small">A ficha, a foto, as presenças, os pontos e as graduações desta pessoa somem deste celular e do servidor. Nenhum backup é feito automaticamente.</div></div>
       <div class="field" style="margin-top:12px"><label>Para confirmar, escreva <b>${esc(primeiro)}</b></label>
         <input id="exConfirma" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(primeiro)}" oninput="checaExclusaoV058('${esc(primeiro)}')"></div>
       <button class="btn danger full" id="exBtn" disabled style="opacity:.5" onclick="excluirAlunoV058('${esc(id)}','${esc(primeiro)}')">Excluir definitivamente</button>
@@ -76,6 +76,8 @@
         const alvos=(await DB.getAll(st)).filter(x=>x.studentId===id);
         for(const x of alvos)await DB.removeOne(st,x.id);
       }
+      /* 1b. v0.93: a foto (fica num documento à parte, com o id do aluno) */
+      await DB.removeOne("studentPhotos",id);
       /* 2. pedidos de cadastro que geraram esta ficha */
       for(const r of await DB.getAll("registrationRequests")){
         if(r.studentId===id)await DB.removeOne("registrationRequests",r.id);

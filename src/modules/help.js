@@ -141,8 +141,12 @@
     "more:backup": {
       title: "Backup",
       steps: [
-        ["Exporte um backup pelo menos uma vez por semana e guarde no Google Drive ou e-mail.",
-         "Os dados moram no aparelho. Sem backup, perder o celular é perder tudo."],
+        ["Os dados ficam no servidor da academia e aparecem em qualquer celular em que você entrar. O backup é uma cópia extra.",
+         "Exporte de vez em quando e guarde no Google Drive ou no e-mail, para ter uma foto dos dados de um dia."],
+        ["\"Mesclar dados\" traz do arquivo só o que falta ou o que está mais novo nele.",
+         "Pontos, graduações e pagamentos lançados depois do backup continuam como estão."],
+        ["\"Substituir dados locais\" volta tudo ao que está no arquivo, para todos os aparelhos.",
+         "Use só se algo deu muito errado e você quer o dia do backup de volta."],
         ["O backup não leva senhas nem tokens do servidor.",
          "Mesmo que o arquivo vaze, ninguém entra na sua conta com ele."]
       ]
@@ -243,6 +247,8 @@
          "Você resolve na hora, sem perder histórico."],
         ["\"Desativar\" bloqueia o login sem apagar nada.",
          "Se a pessoa voltar, é só reativar — o histórico continua lá."],
+        ["A sua própria conta e a do Dono não têm \"Desativar\" e continuam como Administrador.",
+         "Assim a academia nunca fica sem ninguém para cuidar das contas."],
         ["\"+ Novo usuário\" cria a conta na nuvem (Firebase) com e-mail e senha. A pessoa já pode entrar em qualquer celular.",
          "Para trocar de pessoa no mesmo celular, toque no 👤 no alto da tela → Trocar de conta."],
         ["\"Contas no servidor — avançado\" e \"+ Conta avançada\" são só para reparo.",

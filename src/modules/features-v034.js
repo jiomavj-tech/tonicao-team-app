@@ -182,11 +182,11 @@
         <button class="btn primary" onclick="linkStudentAccountV034('${esc(u.id)}')">Liberar</button></div>`).join("")}</div>`
         :`<div class="notice small">Nenhuma conta aguardando. Quando o aluno entrar com o Google pela primeira vez, ele aparece aqui.</div>`}
       ${alunos.length?`<details style="margin-top:10px"><summary class="small muted">Alunos com acesso liberado (${alunos.length})</summary>
-        <div class="list" style="margin-top:8px">${alunos.map(u=>`<div class="list-item" style="cursor:default"><div class="icon">✅</div>
-          <div class="meta" style="flex:1"><strong>${esc(u.name||u.email)}</strong><span class="small muted">ficha: ${esc(nameOf(u.studentId))}</span></div>
-          <button class="mini-btn" onclick="resetStudentPasswordV035('${esc(u.id)}')">🔑 Senha</button>
+        <div class="list" style="margin-top:8px">${alunos.map(u=>`<div class="list-item conta-linha" style="cursor:default"><div class="icon">✅</div>
+          <div class="meta" style="flex:1;min-width:0"><strong>${esc(u.name||u.email)}</strong><span class="small muted">ficha: ${esc(nameOf(u.studentId))}</span></div>
+          <div class="conta-acoes"><button class="mini-btn" onclick="resetStudentPasswordV035('${esc(u.id)}')">🔑 Senha</button>
           <button class="mini-btn" onclick="linkStudentAccountV034('${esc(u.id)}')">Ficha</button>
-          <button class="mini-btn" onclick="blockStudentAccountV034('${esc(u.id)}')">Bloquear</button></div>`).join("")}</div></details>`:""}`;
+          <button class="mini-btn" onclick="blockStudentAccountV034('${esc(u.id)}')">Bloquear</button></div></div>`).join("")}</div></details>`:""}`;
     if(destaque)return `<div class="section-title"><h2>🔐 Aguardando liberação de acesso</h2><span class="pill amber">${pending.length}</span></div>${corpo}${limbo}`;
     if(semAcesso.length)return `<details style="margin-top:14px" open><summary style="cursor:pointer;font-weight:700">🔐 Contas de acesso dos alunos</summary>${corpo}${limbo}</details>`;
     return `<details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">🔐 Contas de acesso dos alunos</summary>${corpo}</details>`;

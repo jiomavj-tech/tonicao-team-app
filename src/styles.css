@@ -366,3 +366,7 @@ body.auth-locked,body.install-locked{overflow:hidden}
 .mini-btn{min-height:40px;padding:8px 12px}
 .top-back,.v024-share-top,#accountBtn{min-width:48px!important;height:48px!important}
 details>summary{padding:12px 0;cursor:pointer}
+/* v0.92: na lista de contas liberadas, os botões descem para a linha de baixo em celular estreito */
+.list-item.conta-linha{flex-wrap:wrap}
+.conta-acoes{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.conta-acoes .mini-btn{margin-top:0}

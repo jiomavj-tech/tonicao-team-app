@@ -85,7 +85,7 @@
   window.pedidosExclusaoV075=pedidos;
 
   window.concluirExclusaoV075=async function(uid){
-    if(!confirm("Confirma que a ficha e os dados pessoais desta pessoa já foram apagados ou arquivados?"))return;
+    if(!confirm("Confirma que a ficha e os dados pessoais desta pessoa já foram apagados?"))return;
     try{
       await F().acad().collection("deletionRequests").doc(uid).update({status:"done",doneAt:new Date().toISOString(),doneBy:F().auth.currentUser.uid,...F().meta()});
       toast("Pedido marcado como resolvido.");try{await renderAll()}catch(e){}
@@ -98,10 +98,11 @@
     const lista=await pedidos();if(!lista.length)return "";
     const fichas=await getStudents().catch(()=>[]),nome=id=>fichas.find(s=>s.id===id)?.name||"";
     return `<div class="card" data-exclusao-v075="1" style="border-left:4px solid #dc2626;margin-top:12px"><h3>🗑️ Pedidos de exclusão de conta <span class="pill red">${lista.length}</span></h3>
-      <p class="small muted">A conta de acesso já foi apagada pelo próprio aluno. Falta apagar ou arquivar a ficha e os dados pessoais (até 15 dias).</p>
-      <div class="list">${lista.map(p=>`<div class="list-item" style="cursor:default"><div class="icon">🗑️</div>
-        <div class="meta" style="flex:1"><strong>${escX(p.name||p.email||"Sem nome")}</strong><span class="small muted">${escX(p.email||"")}${p.studentId?` • ficha: ${escX(nome(p.studentId)||p.studentId)}`:""}${(p.dependentStudentIds||[]).length?` • dependentes: ${escX((p.dependentStudentIds||[]).map(id=>nome(id)||id).join(", "))}`:""}</span></div>
-        <button class="btn secondary" onclick="concluirExclusaoV075('${escX(p.id)}')">Resolvido</button></div>`).join("")}</div></div>`;
+      <p class="small muted">A conta de acesso já foi apagada pelo próprio aluno. Falta apagar a ficha e os dados pessoais em até 15 dias: toque em "Apagar ficha" e escolha "Excluir de vez". Depois, "Resolvido".</p>
+      <div class="list">${lista.map(p=>`<div class="list-item conta-linha" style="cursor:default"><div class="icon">🗑️</div>
+        <div class="meta" style="flex:1;min-width:0"><strong>${escX(p.name||p.email||"Sem nome")}</strong><span class="small muted">${escX(p.email||"")}${p.studentId?` • ficha: ${escX(nome(p.studentId)||p.studentId)}`:""}${(p.dependentStudentIds||[]).length?` • dependentes: ${escX((p.dependentStudentIds||[]).map(id=>nome(id)||id).join(", "))}`:""}</span></div>
+        <div class="conta-acoes">${[p.studentId,...(p.dependentStudentIds||[])].filter(id=>id&&nome(id)).map(id=>`<button class="btn danger" onclick="zonaPerigoAlunoV058('${escX(id)}')">Apagar ficha${(p.dependentStudentIds||[]).length?`: ${escX(String(nome(id)).split(" ")[0])}`:""}</button>`).join("")}
+        <button class="btn secondary" onclick="concluirExclusaoV075('${escX(p.id)}')">Resolvido</button></div></div>`).join("")}</div></div>`;
   }
 
   const baseStudents=window.renderStudents;
@@ -125,7 +126,7 @@
         const host=document.getElementById("home");
         if(host&&!host.querySelector("[data-exclusao-home-v075]")){
           const n=(await pedidos()).length;
-          if(n)host.insertAdjacentHTML("afterbegin",`<div class="notice payment" data-exclusao-home-v075="1" style="margin-bottom:12px;cursor:pointer" onclick="goPage('students')"><strong>🗑️ ${n} pedido${n>1?"s":""} de exclusão de conta</strong><div class="small">Apague ou arquive a ficha em até 15 dias. Toque para abrir Alunos.</div></div>`);
+          if(n)host.insertAdjacentHTML("afterbegin",`<div class="notice payment" data-exclusao-home-v075="1" style="margin-bottom:12px;cursor:pointer" onclick="goPage('students')"><strong>🗑️ ${n} pedido${n>1?"s":""} de exclusão de conta</strong><div class="small">Apague a ficha em até 15 dias. Toque para abrir Alunos.</div></div>`);
         }
       }catch(e){}
       return r;

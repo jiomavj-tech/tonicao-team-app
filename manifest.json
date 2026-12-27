@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Tonicão Team Sul da Ilha",
   "short_name": "Tonicão Sul",
-  "description": "Gestão offline-first de presença, graduação, pontuação, ranking, eventos e evolução no Jiu-Jitsu.",
+  "description": "App da academia de Jiu-Jitsu: check-in nas aulas, presença, graduação, pontos e ranking dos alunos.",
   "lang": "pt-BR",
   "dir": "ltr",
   "start_url": "./",
