@@ -399,7 +399,7 @@ details>summary{padding:12px 0;cursor:pointer}
       <img class="brand-logo" src="./assets/logo-tonicao-tela.jpg" alt="Tonicão Team">
       <div class="brand">
         <h1>Tonicão Team Sul da Ilha</h1>
-        <p id="topSubtitle">v0.83</p>
+        <p id="topSubtitle">v0.84</p>
       </div>
       <div class="spacer"></div>
       <button id="accountBtn" onclick="accountMenu()" aria-label="Minha conta" title="Minha conta"
@@ -4450,7 +4450,7 @@ async function newRemoteUserModal(){
 }
 function toggleRemoteStudentField(){const role=document.getElementById("ruRole")?.value;const wrap=document.getElementById("ruStudentWrap");if(wrap)wrap.style.display=role==="aluno"?"block":"none";}
 async function saveNewRemoteUser(){try{const role=document.getElementById("ruRole").value;const studentId=document.getElementById("ruStudent")?.value||"";if(role==="aluno"&&!studentId)throw new Error("Selecione a ficha do aluno.");await TonicaoRemoteAuth.createRemoteUser({name:document.getElementById("ruName").value.trim(),username:document.getElementById("ruUsername").value.trim(),password:document.getElementById("ruPassword").value,role,studentId});closeModal();toast("Usuário remoto criado.");renderRemoteGoogleUsers();}catch(e){toast(e.message||"Falha ao criar usuário remoto.");}}
-async function editRemoteUserModal(id){const users=window.__REMOTE_USERS_CACHE__||[];const u=users.find(x=>x.id===id);if(!u)return;const students=await getStudents();showModal(`<h3>Editar usuário remoto</h3><div class="field"><label>Nome</label><input id="reuName" value="${u.name||""}"></div><div class="field"><label>Perfil</label><select id="reuRole" onchange="toggleEditRemoteStudent()">${["admin","professor","aluno"].map(r=>`<option value="${r}" ${u.role===r?"selected":""}>${r}</option>`).join("")}</select></div><div class="field" id="reuStudentWrap" style="${u.role==="aluno"?"":"display:none"}"><label>Ficha do aluno</label><select id="reuStudent"><option value="">Selecione</option>${students.map(s=>`<option value="${s.id}" ${u.studentId===s.id?"selected":""}>${esc(s.name)}</option>`).join("")}</select></div><button class="btn primary full" onclick="saveEditRemoteUser('${id}')">Salvar alterações</button>`);}
+async function editRemoteUserModal(id){const users=window.__REMOTE_USERS_CACHE__||[];const u=users.find(x=>x.id===id);if(!u)return;const students=await getStudents();showModal(`<h3>Editar usuário remoto</h3><div class="field"><label>Nome</label><input id="reuName" value="${esc(u.name||"")}"></div><div class="field"><label>Perfil</label><select id="reuRole" onchange="toggleEditRemoteStudent()">${["admin","professor","aluno"].map(r=>`<option value="${r}" ${u.role===r?"selected":""}>${r}</option>`).join("")}</select></div><div class="field" id="reuStudentWrap" style="${u.role==="aluno"?"":"display:none"}"><label>Ficha do aluno</label><select id="reuStudent"><option value="">Selecione</option>${students.map(s=>`<option value="${s.id}" ${u.studentId===s.id?"selected":""}>${esc(s.name)}</option>`).join("")}</select></div><button class="btn primary full" onclick="saveEditRemoteUser('${id}')">Salvar alterações</button>`);}
 function toggleEditRemoteStudent(){const role=document.getElementById("reuRole")?.value;const wrap=document.getElementById("reuStudentWrap");if(wrap)wrap.style.display=role==="aluno"?"block":"none";}
 async function saveEditRemoteUser(id){try{const role=document.getElementById("reuRole").value;const studentId=document.getElementById("reuStudent")?.value||"";if(role==="aluno"&&!studentId)throw new Error("Selecione a ficha do aluno.");await TonicaoRemoteAuth.updateRemoteUser({userId:id,role,studentId,active:true,name:document.getElementById("reuName").value.trim()});closeModal();toast("Usuário remoto atualizado.");renderRemoteGoogleUsers();}catch(e){toast(e.message||"Falha ao atualizar.");}}
 async function toggleRemoteUser(id,active){try{const u=(window.__REMOTE_USERS_CACHE__||[]).find(x=>x.id===id);if(!u)return;await TonicaoRemoteAuth.updateRemoteUser({userId:id,role:u.role,studentId:u.studentId||"",active,name:u.name||""});toast(active?"Usuário remoto ativado.":"Usuário remoto desativado.");renderRemoteGoogleUsers();}catch(e){toast(e.message||"Falha ao alterar status.");}}
@@ -4770,7 +4770,7 @@ async function applyAuthRole(){
 function authRoleLabel(u){return TonicaoAuth.ROLE_LABEL[u?.role]||"Usuário";}
 
 async function renderAll(){const authUser=await applyAuthRole();if(!authUser)return;await processInviteFromUrl();const settings=await getSettings();if(!(await renderAcademyAccessGate(authUser)))return;document.getElementById("roleSelect").value=settings.role;document.querySelector(".brand h1").textContent=`${settings.academyName||settings.academy||"Tonicão Team"} ${settings.unitName||settings.unit?"• "+(settings.unitName||settings.unit):""}`;
-document.getElementById("topSubtitle").textContent=`${authRoleLabel(authUser)} • v0.83`;if(settings.role==="professor")await renderProfessorHome();else await renderStudentHome();await renderCheckin();await renderStudents();await renderGraduation();await renderMore(currentMoreMode||"menu");updateGlobalBack();await TonicaoNotifications?.syncInbox?.({showDevice:true});if(settings.role==="professor")dispatchDeviceAlerts(false)}
+document.getElementById("topSubtitle").textContent=`${authRoleLabel(authUser)} • v0.84`;if(settings.role==="professor")await renderProfessorHome();else await renderStudentHome();await renderCheckin();await renderStudents();await renderGraduation();await renderMore(currentMoreMode||"menu");updateGlobalBack();await TonicaoNotifications?.syncInbox?.({showDevice:true});if(settings.role==="professor")dispatchDeviceAlerts(false)}
 document.getElementById("roleSelect").addEventListener("change",()=>{});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 (async()=>{await ensureSeed();await ensureProductionCleanV22();try{const _s=await getSettings();if(!_s.sanitizedV021){await DB.sanitizeAllStores();const s2=await getSettings();s2.sanitizedV021=true;await DB.rawPut("settings",s2)}}catch(e){console.warn("Limpeza v0.23",e)}await ensureDefaultV05Data();await ensurePilotHistoryV08();await ensurePilotTimelineV09();await ensureGraduationTracksV14();await ensureOfficialMaterialsV18();await ensureRoleHierarchyV16();await ensureV027Migrations();if(await renderAuthGate())await renderAll()})();
@@ -8023,6 +8023,58 @@ window.addEventListener("load",()=>setTimeout(async()=>{
         }
       }catch(e){}
       return r;
+    };
+  }
+})();
+</script>
+<script>/* ===== dono-protegido.js ===== */
+/* ===== dono-protegido.js (v0.84) =====
+   Na lista de contas do Dono: a própria conta e a conta do Dono da academia não podem ser
+   desativadas nem perder o perfil de Administrador (as regras do Firebase também recusam).
+   Desativar outra conta pede confirmação. */
+(()=>{
+  "use strict";
+  const F=()=>window.TonicaoFirebase;
+  let donoUid=null;
+  async function protegidos(){
+    const set=new Set();const eu=F()?.auth?.currentUser?.uid;if(eu)set.add(eu);
+    if(donoUid===null){try{donoUid=(await F().acad().get()).data()?.ownerUid||""}catch(e){donoUid=""}}
+    if(donoUid)set.add(donoUid);return set;
+  }
+  const renderOrig=window.renderRemoteGoogleUsers;
+  if(typeof renderOrig==="function"){
+    window.renderRemoteGoogleUsers=async function(){
+      await renderOrig.apply(this,arguments);
+      try{
+        const host=document.getElementById("remoteGoogleUsersBox");if(!host)return;
+        const prot=await protegidos();
+        host.querySelectorAll('button[onclick^="toggleRemoteUser("]').forEach(b=>{
+          const id=(b.getAttribute("onclick").match(/toggleRemoteUser\('([^']+)'/)||[])[1];
+          if(id&&prot.has(id)){const s=document.createElement("span");s.className="pill";s.textContent=id===donoUid?"Dono da academia":"Sua conta";b.replaceWith(s)}
+        });
+      }catch(e){}
+    };
+  }
+  const editOrig=window.editRemoteUserModal;
+  if(typeof editOrig==="function"){
+    window.editRemoteUserModal=async function(id){
+      await editOrig.apply(this,arguments);
+      try{
+        if(!(await protegidos()).has(id))return;
+        const sel=document.getElementById("reuRole");
+        if(sel){sel.value="admin";sel.disabled=true;sel.insertAdjacentHTML("afterend",'<div class="small muted">Esta conta continua como Administrador para a academia não ficar sem Dono.</div>')}
+      }catch(e){}
+    };
+  }
+  const toggleOrig=window.toggleRemoteUser;
+  if(typeof toggleOrig==="function"){
+    window.toggleRemoteUser=async function(id,active){
+      if(!active){
+        if((await protegidos()).has(id)){toast("Esta conta não pode ser desativada.");return}
+        const u=(window.__REMOTE_USERS_CACHE__||[]).find(x=>x.id===id);
+        if(!confirm(`Desativar a conta de ${u?.name||u?.email||"esta pessoa"}? Ela deixa de entrar no app até ser reativada.`))return;
+      }
+      return toggleOrig.apply(this,arguments);
     };
   }
 })();

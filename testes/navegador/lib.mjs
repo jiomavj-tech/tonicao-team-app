@@ -20,7 +20,7 @@ export async function abrir({ viewport = { width: 390, height: 844 }, browser, s
   const page = await ctx.newPage();
   page.on('pageerror', e => erros.push('ERRO JS: ' + e.message));
   page.on('console', m => { if (m.type() === 'error') erros.push('console: ' + m.text().slice(0, 300)); });
-  page.on('dialog', d => d.accept());
+  page.on('dialog', d => (page.respostaDialogo || (x => x.accept()))(d));
   return { b, ctx, page, erros };
 }
 export async function criarConta(email, senha) {
