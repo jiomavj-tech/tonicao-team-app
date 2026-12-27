@@ -29,7 +29,7 @@
 
       <div class="notice payment small" style="margin-top:16px"><strong>🗑️ Excluir de vez</strong>
         <div class="small">Apaga a ficha e tudo que está preso a ela, aqui e no servidor. <b>Não tem como desfazer.</b><br>
-        Vai apagar: ${presencas} presença(s)${graduacoes?`, ${graduacoes} graduação(ões)`:""}${n.pointsLedger?`, ${n.pointsLedger} lançamento(s) de pontos`:""}.<br>
+        Vai apagar: ${plural(presencas,"presença")}${graduacoes?`, ${plural(graduacoes,"graduação")}`:""}${n.pointsLedger?`, ${plural(n.pointsLedger,"lançamento")} de pontos`:""}.<br>
         Use para cadastro repetido ou feito por engano.</div></div>
       <button class="btn danger full" style="margin-top:8px" onclick="confirmarExclusaoV058('${esc(id)}')">🗑️ Excluir de vez</button>
 

@@ -920,7 +920,7 @@ async function renderProfessorHome(){
     ${openSession?`
       <div class="notice grade">
         <strong>🥋 Aula aberta agora: ${openSession.title}</strong>
-        <div class="small">Código ${openSession.code} • ${todayCount} presença(s)</div>
+        <div class="small">Código ${openSession.code} • ${plural(todayCount,"presença")}</div>
         <div class="actions"><button class="btn primary" onclick="goPage('checkin')">Ver aula</button></div>
       </div>`:""}
 
@@ -976,7 +976,7 @@ async function renderCheckin(){
     document.getElementById("checkin").innerHTML=`<div class="section-title"><h2>Check-in</h2><span class="pill ${session?"green":"amber"}">${session?"aula aberta":"aguardando aula"}</span></div>${session?`<div class="card"><h3>${esc(session.title)}</h3><p class="small muted">Código válido até ${new Date(session.expiresAt).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</p><div class="field"><label>Código da aula</label><input id="studentClassCode" inputmode="numeric" maxlength="6" placeholder="000000"></div><div class="actions"><button class="btn primary" onclick="studentCheckinWithInput('${currentStudent?.id||''}')">Confirmar</button><button class="btn secondary" onclick="startQrScanner('${currentStudent?.id||''}')">📷 Ler QR</button></div></div>`:`<div class="card"><h3>Nenhuma aula aberta</h3><p class="muted">Quando o professor iniciar a aula, você poderá usar o código ou ler o QR.</p></div>`}`;return;
   }
   const att=await getAttendance();
-  document.getElementById("checkin").innerHTML=`<div class="section-title"><h2>Check-in do treino</h2><span class="pill green">${att.filter(a=>a.date===todayISO()&&a.status==="approved").length} presente(s)</span></div>${session?`<div class="card session-card"><div class="small muted">AULA ABERTA</div><h3>${esc(session.title)}</h3><div id="sessionQr" class="qr-host"></div><div class="session-code">${session.code}</div><p class="small muted">O aluno pode ler este QR com o próprio celular ou digitar o código.</p><div class="actions"><button class="btn danger" onclick="closeClassSession('${session.id}')">Encerrar</button><button class="btn secondary" onclick="copySessionCode('${session.code}')">Copiar código</button></div></div>`:`<details class="card"><summary style="cursor:pointer;font-weight:700">➕ Aula avulsa</summary><p class="small muted" style="margin-top:8px">Só para treino fora da grade (aberto, seminário, reposição). As turmas do dia se abrem em <strong>Abrir aula</strong>, lá em cima.</p><div class="field"><label>Nome da aula</label><input id="classTitle" value="Treino avulso ${new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}"></div><div class="field"><label>Validade</label><select id="classDuration"><option value="60">1 hora</option><option value="90" selected>1h30</option><option value="120">2 horas</option></select></div><button class="btn primary full" onclick="openClassSession()">Abrir aula avulsa e gerar QR</button></details>`}
+  document.getElementById("checkin").innerHTML=`<div class="section-title"><h2>Check-in do treino</h2><span class="pill green">${plural(att.filter(a=>a.date===todayISO()&&a.status==="approved").length,"presente")}</span></div>${session?`<div class="card session-card"><div class="small muted">AULA ABERTA</div><h3>${esc(session.title)}</h3><div id="sessionQr" class="qr-host"></div><div class="session-code">${session.code}</div><p class="small muted">O aluno pode ler este QR com o próprio celular ou digitar o código.</p><div class="actions"><button class="btn danger" onclick="closeClassSession('${session.id}')">Encerrar</button><button class="btn secondary" onclick="copySessionCode('${session.code}')">Copiar código</button></div></div>`:`<details class="card"><summary style="cursor:pointer;font-weight:700">➕ Aula avulsa</summary><p class="small muted" style="margin-top:8px">Só para treino fora da grade (aberto, seminário, reposição). As turmas do dia se abrem em <strong>Abrir aula</strong>, lá em cima.</p><div class="field"><label>Nome da aula</label><input id="classTitle" value="Treino avulso ${new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}"></div><div class="field"><label>Validade</label><select id="classDuration"><option value="60">1 hora</option><option value="90" selected>1h30</option><option value="120">2 horas</option></select></div><button class="btn primary full" onclick="openClassSession()">Abrir aula avulsa e gerar QR</button></details>`}
   <div class="section-title"><h2>Presença manual</h2></div><div class="list">${students.map(s=>`<div class="list-item student-row">${studentAvatar(s)}<div class="meta"><strong>${esc(s.name)}</strong><span class="small muted">${s.belt} • ${grausTxt(s.stripes)} • ${TRACK_LABEL[s.graduationTrack||"adulto"]}</span></div><button class="btn primary" onclick="profCheckin('${s.id}')">Presente</button></div>`).join("")}</div>`;
   if(session)setTimeout(()=>drawSessionQR(session),0);
 }
@@ -1243,7 +1243,7 @@ async function recommendedPlanForStudent(student){
     || null;
 }
 function formatPlanCard(plan){
-  return `<div class="card plan-card ${planThemeClass(plan)}"><div class="exam-title">${esc(plan.name)}</div><p class="small muted">${plan.practical.length} requisito(s) prático(s) • ${plan.theory.length} tópico(s) teórico(s)</p><div class="pill ${planThemeClass(plan)}" style="margin:8px 0 12px;width:max-content">${planToneText(plan)}</div><div class="actions"><button class="btn secondary" onclick="planEditorModal('${plan.id}')">⚙️ Editar plano</button><button class="btn secondary" onclick="showPlanChecklist('${plan.id}')">Checklist</button><button class="btn secondary" onclick="openPlanPdf('${plan.id}')">📄 PDF</button><button class="btn secondary" onclick="attachPlanPdfModal('${plan.id}')">Anexar PDF</button></div></div>`;
+  return `<div class="card plan-card ${planThemeClass(plan)}"><div class="exam-title">${esc(plan.name)}</div><p class="small muted">${plural(plan.practical.length,"requisito")} prático(s) • ${plan.theory.length} tópico(s) teórico(s)</p><div class="pill ${planThemeClass(plan)}" style="margin:8px 0 12px;width:max-content">${planToneText(plan)}</div><div class="actions"><button class="btn secondary" onclick="planEditorModal('${plan.id}')">⚙️ Editar plano</button><button class="btn secondary" onclick="showPlanChecklist('${plan.id}')">Checklist</button><button class="btn secondary" onclick="openPlanPdf('${plan.id}')">📄 PDF</button><button class="btn secondary" onclick="attachPlanPdfModal('${plan.id}')">Anexar PDF</button></div></div>`;
 }
 function gradingAssignmentStatus(a){
   const map={material_liberado:"Material liberado",prova_agendada:"Prova agendada",prova_realizada:"Avaliação realizada",aprovado:"Aprovado na avaliação",revisar:"Reavaliar depois",graduado:"Graduado"};
@@ -1327,7 +1327,7 @@ async function renderGraduation(){
   const activeAssignments=assignments.filter(a=>a.status!=="graduado").sort((a,b)=>String(a.examDate||"9999").localeCompare(String(b.examDate||"9999")));
   const assignmentCards=(await Promise.all(activeAssignments.map(async a=>({a,s:await DB.getOne("students",a.studentId),p:await DB.getOne("gradingPlans",a.planId)})))).filter(x=>x.s&&x.p);
   const eligible=students.filter(s=>s.stripes>=4&&nextBelt(s.belt,s.graduationTrack||"adulto")!==s.belt);const rows=await Promise.all(eligible.map(async s=>({student:s,plan:await recommendedPlanForStudent(s)})));
-  document.getElementById("graduation").innerHTML=`<div class="section-title"><h2>Preparações e provas</h2><span class="pill">${assignmentCards.length}</span></div><div class="list">${assignmentCards.map(({a,s,p})=>`<div class="card exam-workflow-card"><div class="student-row">${studentAvatar(s)}<div class="meta"><strong>${esc(s.name)}</strong><span class="small muted">${esc(p.name)}</span></div><span class="pill ${gradingStatusClass(a)}">${gradingAssignmentStatus(a)}</span></div><p class="small muted" style="margin:10px 0">${examWhenText(a)}</p>${a.evaluation?.overall?`<div class="small"><strong>Resultado:</strong> ${a.evaluation.overall==="approved"?"Aprovado":a.evaluation.overall==="review"?"Reavaliar":"Rascunho"}</div>`:""}<div class="actions"><button class="btn secondary" onclick="scheduleExamModal('${a.id}')">📅 Agendar</button><button class="btn primary" onclick="evaluateExamModal('${a.id}')">📝 Avaliar</button>${a.status==="aprovado"?`<button class="btn green" onclick="completeGraduationModal('${s.id}')">Confirmar graduação</button>`:""}</div></div>`).join("")||`<div class="empty">Nenhuma preparação liberada ainda.</div>`}</div><div class="section-title"><h2>Elegíveis para avaliação</h2></div><div class="list">${rows.map(({student:s,plan})=>{const r=reminders.find(x=>x.studentId===s.id&&x.status==="active"),has=activeAssignments.some(a=>a.studentId===s.id);return `<div class="list-item"><div class="icon">🥋</div><div style="flex:1"><strong>${esc(s.name)}</strong><div class="small muted">${s.belt} • ${s.stripes} graus • ${s.classesInBelt} treinos • ${TRACK_LABEL[s.graduationTrack||"adulto"]}</div><div class="small muted" style="margin-top:4px">Plano sugerido: <strong>${plan?.name||"Sem plano"}</strong></div>${r?(r.mode==="date"?`<div class="pill ${r.date<=todayISO()?"green":"amber"}" style="margin-top:8px">${r.date<=todayISO()?"Reavaliar agora":`Reavaliar em ${esc(fmtDate(r.date))}`}</div>`:`<div class="pill ${r.remaining<=0?"green":"amber"}" style="margin-top:8px">${r.remaining<=0?"Reavaliar agora":`Reavaliar após ${r.remaining} aula(s)`}</div>`):`<div class="pill green" style="margin-top:8px">Elegível para avaliação</div>`}<div class="actions">${has?`<button class="btn secondary" disabled>Preparação já liberada</button>`:`<button class="btn primary" onclick="releaseExam('${s.id}')">Liberar preparação</button>`}<button class="btn secondary" onclick="deferGrading('${s.id}')">Reavaliar depois</button><button class="btn green" onclick="completeGraduationModal('${s.id}')">Confirmar graduação</button></div></div></div>`}).join("")||`<div class="empty">Nenhum aluno próximo de troca de faixa.</div>`}</div><div class="section-title"><h2>Planos de graduação</h2><button class="btn primary" onclick="planEditorModal()">+ Novo plano</button></div><div class="list">${plans.map(plan=>formatPlanCard(plan)).join("")}</div>`
+  document.getElementById("graduation").innerHTML=`<div class="section-title"><h2>Preparações e provas</h2><span class="pill">${assignmentCards.length}</span></div><div class="list">${assignmentCards.map(({a,s,p})=>`<div class="card exam-workflow-card"><div class="student-row">${studentAvatar(s)}<div class="meta"><strong>${esc(s.name)}</strong><span class="small muted">${esc(p.name)}</span></div><span class="pill ${gradingStatusClass(a)}">${gradingAssignmentStatus(a)}</span></div><p class="small muted" style="margin:10px 0">${examWhenText(a)}</p>${a.evaluation?.overall?`<div class="small"><strong>Resultado:</strong> ${a.evaluation.overall==="approved"?"Aprovado":a.evaluation.overall==="review"?"Reavaliar":"Rascunho"}</div>`:""}<div class="actions"><button class="btn secondary" onclick="scheduleExamModal('${a.id}')">📅 Agendar</button><button class="btn primary" onclick="evaluateExamModal('${a.id}')">📝 Avaliar</button>${a.status==="aprovado"?`<button class="btn green" onclick="completeGraduationModal('${s.id}')">Confirmar graduação</button>`:""}</div></div>`).join("")||`<div class="empty">Nenhuma preparação liberada ainda.</div>`}</div><div class="section-title"><h2>Elegíveis para avaliação</h2></div><div class="list">${rows.map(({student:s,plan})=>{const r=reminders.find(x=>x.studentId===s.id&&x.status==="active"),has=activeAssignments.some(a=>a.studentId===s.id);return `<div class="list-item"><div class="icon">🥋</div><div style="flex:1"><strong>${esc(s.name)}</strong><div class="small muted">${s.belt} • ${s.stripes} graus • ${s.classesInBelt} treinos • ${TRACK_LABEL[s.graduationTrack||"adulto"]}</div><div class="small muted" style="margin-top:4px">Plano sugerido: <strong>${plan?.name||"Sem plano"}</strong></div>${r?(r.mode==="date"?`<div class="pill ${r.date<=todayISO()?"green":"amber"}" style="margin-top:8px">${r.date<=todayISO()?"Reavaliar agora":`Reavaliar em ${esc(fmtDate(r.date))}`}</div>`:`<div class="pill ${r.remaining<=0?"green":"amber"}" style="margin-top:8px">${r.remaining<=0?"Reavaliar agora":`Reavaliar após ${plural(r.remaining,"aula")}`}</div>`):`<div class="pill green" style="margin-top:8px">Elegível para avaliação</div>`}<div class="actions">${has?`<button class="btn secondary" disabled>Preparação já liberada</button>`:`<button class="btn primary" onclick="releaseExam('${s.id}')">Liberar preparação</button>`}<button class="btn secondary" onclick="deferGrading('${s.id}')">Reavaliar depois</button><button class="btn green" onclick="completeGraduationModal('${s.id}')">Confirmar graduação</button></div></div></div>`}).join("")||`<div class="empty">Nenhum aluno próximo de troca de faixa.</div>`}</div><div class="section-title"><h2>Planos de graduação</h2><button class="btn primary" onclick="planEditorModal()">+ Novo plano</button></div><div class="list">${plans.map(plan=>formatPlanCard(plan)).join("")}</div>`
 }
 
 async function deferGrading(studentId){
@@ -1352,7 +1352,7 @@ async function saveDeferGrading(studentId){
   const rem={id:uid("gr"),studentId,mode,remaining:mode==="classes"?classes:null,date:mode==="date"?date:"",note:document.getElementById("dgNote").value.trim(),status:"active",createdAt:new Date().toISOString()};
   await DB.put("gradingReminders",rem);
   await TonicaoAuth.audit("grading.defer","Graduação adiada para reavaliação",studentId,{mode,classes:rem.remaining,date:rem.date});
-  closeModal();toast(mode==="classes"?`Lembrete: reavaliar após ${classes} aula(s).`:`Lembrete: reavaliar em ${fmtDate?fmtDate(date):date}.`);renderAll();
+  closeModal();toast(mode==="classes"?`Lembrete: reavaliar após ${plural(classes,"aula")}.`:`Lembrete: reavaliar em ${fmtDate?fmtDate(date):date}.`);renderAll();
 }
 async function releaseExam(studentId){
   await TonicaoAuth.requirePerm("manage_graduation");const ex=(await DB.getAll("gradingAssignments")).find(a=>a.studentId===studentId&&a.status!=="graduado");if(ex){toast("Este aluno já possui uma preparação ou avaliação em andamento.");return}const student=await DB.getOne("students",studentId),plan=await recommendedPlanForStudent(student);if(!plan){toast("Nenhum plano disponível para a próxima faixa deste aluno.");return}await DB.put("gradingAssignments",{id:uid("ga"),studentId,planId:plan.id,status:"material_liberado",releasedAt:todayISO(),progress:{},evaluation:{items:{},overall:"draft"}});await TonicaoAuth.audit("grading.release","Preparação de graduação liberada",studentId,{planId:plan.id});toast(`Preparação liberada: ${plan.name}.`);renderAll()
@@ -1446,7 +1446,7 @@ async function showPlanChecklist(planId){
         <button class="mini-btn" onclick="linkTechniqueModal('${planId}',${i})">Vincular técnica</button>
       </div></div>`}).join("")}</div>
     <div class="notice small" style="margin-top:12px"><strong>⭐ Esta é a lista oficial da faixa ${esc(p.targetBelt)}</strong>
-      <div class="small">O que você mudar aqui vale para todas as próximas graduações desta faixa${emCurso?`, e também para ${emCurso} exame(s) em andamento`:""}.</div></div>
+      <div class="small">O que você mudar aqui vale para todas as próximas graduações desta faixa${emCurso?`, e também para ${plural(emCurso,"exame")} em andamento`:""}.</div></div>
     <button class="btn secondary full" style="margin-top:8px" onclick="closeModal()">Fechar</button>`)
 }
 window.changeReqQty=async function(planId,index,delta){
@@ -1896,7 +1896,7 @@ if(mode==="cloud"){
           <div class="small muted" style="margin:4px 0 6px">Se este número estiver alto sem ninguém mexer no aplicativo, mande um print para o suporte.</div>${linhas}</div>`;
       })()}
       <div class="cloud-status ${status.online?"online":"offline"}">
-        <div><strong>${status.online?"🟢 Com internet":"⚪ Sem internet"}</strong><div class="small muted">${status.pending} alteração(ões) aguardando envio</div></div>
+        <div><strong>${status.online?"🟢 Com internet":"⚪ Sem internet"}</strong><div class="small muted">${plural(status.pending,"alteração")} aguardando envio</div></div>
         <span class="pill ${status.pending?"amber":"green"}">${status.pending?"pendente":"em dia"}</span>
       </div>
       <div class="card">
@@ -2049,7 +2049,7 @@ async function applyEventScores(eventId){
     s.points=(s.points||0)+pts;await DB.put("students",s);
     await DB.put("pointsLedger",{id:`pts-event-${eventId}-${s.id}`,studentId:s.id,date:e.date,type:"campeonato",points:pts,eventId,presetId:e.presetId||"",note:`${e.title} — ${label}`});count++
   }
-  closeModal();toast(`${count} lançamento(s) aplicado(s).`);renderAll();goPage("more");renderMore("events")
+  closeModal();toast(`${plural(count,"lançamento")} aplicado(s).`);renderAll();goPage("more");renderMore("events")
 }
 
 async function manualPointsModal(){const students=await getStudents();showModal(`<h3>Pontuação manual</h3><div class="field"><label>Aluno</label><select id="mpStudent">${students.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select></div><div class="field"><label>Pontos</label><input id="mpPoints" type="number" value="5"></div><div class="field"><label>Categoria</label><select id="mpType"><option value="merito">Mérito</option><option value="graduacao">Graduação</option><option value="sequencia">Sequência</option><option value="ajuste">Ajuste</option></select></div><div class="field"><label>Motivo</label><textarea id="mpNote"></textarea></div><button class="btn primary full" onclick="saveManualPoints()">Registrar</button>`)}
@@ -2075,7 +2075,7 @@ async function importSyncFile(mode="merge"){
   if(!file){toast("Escolha um arquivo JSON.");return}
   try{
     const result=await TonicaoSync.importDatabasePackage(file,mode);
-    toast(`Importação concluída (${result.scope||"dados"}).${result.mantidos?` ${result.mantidos} registro(s) já estavam mais novos e foram mantidos.`:""}`);
+    toast(`Importação concluída (${result.scope||"dados"}).${result.mantidos?` ${plural(result.mantidos,"registro")} já estavam mais novos e foram mantidos.`:""}`);
     await renderAll();goPage("home");
   }catch(e){toast(e.message||"Falha ao importar.")}
 }
@@ -2306,12 +2306,12 @@ async function testCloud(){
 async function cloudUploadAll(){
   if(!(await guard("manage_students")))return;
   if(!confirm("Enviar todos os alunos, presenças, graduações e conteúdos deste aparelho para o Firebase?"))return;
-  try{const n=await TonicaoCloud.uploadAll();toast(`${n} registro(s) na fila. Sincronizando…`);await syncCloudNow()}catch(e){toast(e.message||"Falha ao enviar.")}
+  try{const n=await TonicaoCloud.uploadAll();toast(`${plural(n,"registro")} na fila. Sincronizando…`);await syncCloudNow()}catch(e){toast(e.message||"Falha ao enviar.")}
 }
 async function syncCloudNow(){
   try{
     const r=await TonicaoCloud.syncNow();
-    toast(`Sincronizado: ${r.pushed||0} enviado(s), ${r.applied||0} recebido(s).`);
+    toast(`Sincronizado: ${plural(r.pushed||0,"enviado")}, ${plural(r.applied||0,"recebido")}.`);
     await renderAll();goPage("more");renderMore("cloud");
   }catch(e){toast(e.message||"Falha na sincronização.");}
 }
@@ -2908,7 +2908,7 @@ async function accountMenu(){
   showModal(`<h3>Minha conta</h3>
     <div class="list-item" style="cursor:default"><div class="icon">${me.role==="admin"?"🛡️":me.role==="professor"?"🥋":"👤"}</div>
       <div><strong>${esc(me.name||"Usuário")}</strong><span class="small muted">${esc(TonicaoAuth.ROLE_LABEL[me.role]||me.role)}${me.email||me.username?` • ${esc(me.email||me.username)}`:""}</span></div></div>
-    ${pending?`<div class="notice grade" style="margin-top:10px"><strong>${pending} alteração(ões) ainda não enviada(s)</strong><div class="small">Vou tentar enviar antes de sair.</div></div>`:""}
+    ${pending?`<div class="notice grade" style="margin-top:10px"><strong>${plural(pending,"alteração")} ainda não enviada(s)</strong><div class="small">Vou tentar enviar antes de sair.</div></div>`:""}
     <button class="btn primary full" style="margin-top:12px" onclick="logoutAuth({switchAccount:true})">🔄 Trocar de conta</button>
     <button class="btn secondary full" style="margin-top:8px" onclick="logoutAuth()">🚪 Sair</button>`);
 }
@@ -2919,7 +2919,7 @@ async function logoutAuth(opts={}){
     // 1) tenta enviar o que ainda está no aparelho
     let pending=(await DB.getPendingChanges()).length;
     if(pending&&navigator.onLine){try{await TonicaoCloud.syncNow({silent:true})}catch(e){};pending=(await DB.getPendingChanges()).length}
-    if(pending&&!opts.force&&!confirm(`${pending} alteração(ões) ainda não foram enviadas${navigator.onLine?"":" (sem internet)"}.\nSe sair agora, elas serão perdidas.\n\nSair mesmo assim?`))return;
+    if(pending&&!opts.force&&!confirm(`${plural(pending,"alteração")} ainda não foram enviadas${navigator.onLine?"":" (sem internet)"}.\nSe sair agora, elas serão perdidas.\n\nSair mesmo assim?`))return;
   }
   try{closeModal()}catch(e){}
   try{await TonicaoRemoteAuth.logout()}catch(e){}
@@ -2962,7 +2962,7 @@ async function applyAuthRole(){
 function authRoleLabel(u){return TonicaoAuth.ROLE_LABEL[u?.role]||"Usuário";}
 
 async function renderAll(){const authUser=await applyAuthRole();if(!authUser)return;await processInviteFromUrl();const settings=await getSettings();if(!(await renderAcademyAccessGate(authUser)))return;document.getElementById("roleSelect").value=settings.role;document.querySelector(".brand h1").textContent=`${settings.academyName||settings.academy||"Tonicão Team"} ${settings.unitName||settings.unit?"• "+(settings.unitName||settings.unit):""}`;
-document.getElementById("topSubtitle").textContent=`${authRoleLabel(authUser)} • v0.99.1`;if(settings.role==="professor")await renderProfessorHome();else await renderStudentHome();await renderCheckin();await renderStudents();await renderGraduation();await renderMore(currentMoreMode||"menu");updateGlobalBack();await TonicaoNotifications?.syncInbox?.({showDevice:true});if(settings.role==="professor")dispatchDeviceAlerts(false)}
+document.getElementById("topSubtitle").textContent=`${authRoleLabel(authUser)} • v0.99.2`;if(settings.role==="professor")await renderProfessorHome();else await renderStudentHome();await renderCheckin();await renderStudents();await renderGraduation();await renderMore(currentMoreMode||"menu");updateGlobalBack();await TonicaoNotifications?.syncInbox?.({showDevice:true});if(settings.role==="professor")dispatchDeviceAlerts(false)}
 document.getElementById("roleSelect").addEventListener("change",()=>{});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 (async()=>{await ensureSeed();await ensureProductionCleanV22();try{const _s=await getSettings();if(!_s.sanitizedV021){await DB.sanitizeAllStores();const s2=await getSettings();s2.sanitizedV021=true;await DB.rawPut("settings",s2)}}catch(e){console.warn("Limpeza v0.23",e)}await ensureDefaultV05Data();await ensurePilotHistoryV08();await ensurePilotTimelineV09();await ensureGraduationTracksV14();await ensureOfficialMaterialsV18();await ensureRoleHierarchyV16();await ensureV027Migrations();if(await renderAuthGate())await renderAll()})();
@@ -3031,7 +3031,7 @@ window.redrawIfIdle=async function(causa){
 };
 window.addEventListener("tonicao:data-synced",e=>{
   const d=e.detail||{};
-  redrawIfIdle(`chegou do servidor (${d.applied||0} registro(s))`);
+  redrawIfIdle(`chegou do servidor (${plural(d.applied||0,"registro")})`);
 });
 /* Enviou o que a pessoa fez: nada mudou na tela, só o indicador da
    tela de Sincronização, e só se ela estiver aberta. */
@@ -3050,7 +3050,7 @@ window.addEventListener("load",()=>{setTimeout(()=>{
 },1200)});
 window.addEventListener("load",()=>{const a=sessionStorage.getItem("tonicaoAfterLogout");if(a){sessionStorage.removeItem("tonicaoAfterLogout");setTimeout(()=>{toast(a==="switch"?"Entre com a outra conta.":"Você saiu.");document.getElementById("cloudEmail")?.focus()},900)}});
 window.addEventListener("tonicao:cloud-revoked",async()=>{toast("Sua conta foi desativada ou ainda aguarda liberação.");await logoutAuth({force:true})});
-window.addEventListener("tonicao:sync-rejected",e=>{const list=e.detail||[];const att=list.find(r=>r&&r.store==="attendance");if(att){toast(`Check-in não confirmado: ${att.reason||"recusado pelo servidor"}`);return}if(list.length)toast(`${list.length} alteração(ões) recusada(s) pelo servidor.`)});
+window.addEventListener("tonicao:sync-rejected",e=>{const list=e.detail||[];const att=list.find(r=>r&&r.store==="attendance");if(att){toast(`Check-in não confirmado: ${att.reason||"recusado pelo servidor"}`);return}if(list.length)toast(`${plural(list.length,"alteração")} recusada(s) pelo servidor.`)});
 
 if("serviceWorker" in navigator){
   navigator.serviceWorker.addEventListener("message",e=>{if(e.data?.type==="OPEN_NOTIFICATIONS"){goPage("more");renderMore("notifications")}});
@@ -3357,14 +3357,14 @@ window.addEventListener("load",()=>setTimeout(async()=>{
     if(!(await guard("attendance")))return;
     const list=(await bookings()).filter(b=>b.scheduleId===scheduleId&&b.date===date&&b.status==="pending");
     for(const b of list)await decide(b,true);
-    toast(`${list.length} presença(s) confirmada(s).`);await renderAll();bookingsModal(scheduleId,date);
+    toast(`${plural(list.length,"presença")} confirmada(s).`);await renderAll();bookingsModal(scheduleId,date);
   };
   window.pendingBookingsModal=async function(){
     if(!(await guard("attendance")))return;
     const today=todayISO();const sch=await DB.getAll("classSchedule");
     const groups={};for(const b of (await bookings()).filter(b=>b.status==="pending"&&b.date<=today)){const k=b.scheduleId+"|"+b.date;(groups[k]=groups[k]||[]).push(b)}
     const keys=Object.keys(groups).sort().reverse();
-    showModal(`<h3>⏳ Presenças para confirmar</h3><div class="list">${keys.length?keys.map(k=>{const [sid,date]=k.split("|");const sc=sch.find(x=>x.id===sid);return `<div class="list-item" onclick="bookingsModal('${esc(sid)}','${esc(date)}')"><div class="icon">📋</div><div><strong>${esc(dayLabel(date))} • ${esc(sc?.start||"")} ${esc(sc?.name||"Turma")}</strong><span class="small muted">${groups[k].length} aluno(s) aguardando</span></div></div>`}).join(""):`<div class="notice">Nada pendente. 👍</div>`}</div>`);
+    showModal(`<h3>⏳ Presenças para confirmar</h3><div class="list">${keys.length?keys.map(k=>{const [sid,date]=k.split("|");const sc=sch.find(x=>x.id===sid);return `<div class="list-item" onclick="bookingsModal('${esc(sid)}','${esc(date)}')"><div class="icon">📋</div><div><strong>${esc(dayLabel(date))} • ${esc(sc?.start||"")} ${esc(sc?.name||"Turma")}</strong><span class="small muted">${plural(groups[k].length,"aluno")} aguardando</span></div></div>`}).join(""):`<div class="notice">Nada pendente. 👍</div>`}</div>`);
   };
 
   // ---------------- telas ----------------
@@ -3374,11 +3374,11 @@ window.addEventListener("load",()=>setTimeout(async()=>{
     const bk=await bookings();const allSessions=await getSessions();const session=activeSession(allSessions);const att=await getAttendance();
     const pend=bk.filter(b=>b.status==="pending"&&b.date<=today).length;
     return `<div class="section-title"><h2>📅 Aulas de hoje</h2><button class="btn secondary" onclick="scheduleManagerModal()">⚙️ Grade</button></div>
-      ${pend?`<div class="notice grade" onclick="pendingBookingsModal()" style="cursor:pointer"><strong>⏳ ${pend} presença(s) marcada(s) para confirmar</strong><div class="small">Toque para ver e confirmar.</div></div>`:""}
+      ${pend?`<div class="notice grade" onclick="pendingBookingsModal()" style="cursor:pointer"><strong>⏳ ${plural(pend,"presença")} marcada(s) para confirmar</strong><div class="small">Toque para ver e confirmar.</div></div>`:""}
       <div class="list">${sch.length?await Promise.all(sch.map(async s=>{const n=bk.filter(b=>b.scheduleId===s.id&&b.date===today).length;const open=session&&session.scheduleId===s.id;
         const ids=allSessions.filter(x=>x.date===today&&x.scheduleId===s.id).map(x=>x.id);
         const pres=att.filter(a=>a.date===today&&(ids.includes(a.sessionId)||a.scheduleId===s.id)).length;
-        return `<div class="list-item" style="cursor:default"><div class="icon">🥋</div><div class="meta"><strong>${esc(s.start)}–${esc(endTime(s.start,s.duration))} • ${esc(s.name)}</strong><span class="small muted">✅ ${pres} presente(s)${n?` • ${n} marcaram antes`:""}</span></div>
+        return `<div class="list-item" style="cursor:default"><div class="icon">🥋</div><div class="meta"><strong>${esc(s.start)}–${esc(endTime(s.start,s.duration))} • ${esc(s.name)}</strong><span class="small muted">✅ ${plural(pres,"presente")}${n?` • ${n} marcaram antes`:""}</span></div>
           <div class="actions" style="flex-wrap:nowrap">${open?`<button class="btn green" onclick="showQrFullscreen()">📺 QR</button>`:`<button class="btn primary" onclick="openScheduledClass('${esc(s.id)}')">Abrir aula</button>`}<button class="btn secondary" onclick="bookingsModal('${esc(s.id)}','${today}')">📋</button></div></div>`})).then(x=>x.join(""))
         :`<div class="notice">${(await schedules()).length?"Nenhuma turma na grade para hoje.":"Cadastre as turmas fixas da semana em ⚙️ Grade."}</div>`}</div>`;
   }

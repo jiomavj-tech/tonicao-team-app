@@ -260,7 +260,7 @@ const TonicaoCloud=(()=>{
       const cursors={...(s.cloudCursors||{})};
       if(s.cloudCursorsOwner!==me.id+":"+me.role+":"+me.studentId){for(const k in cursors)delete cursors[k]} // troca de conta/perfil: baixa tudo de novo
       const applied=await pull(me,cursors);
-      await saveSettings({cloudCursors:cursors,cloudCursorsOwner:me.id+":"+me.role+":"+me.studentId,cloudLastSync:new Date().toISOString(),cloudLastError:rejected.length?`${rejected.length} alteração(ões) recusada(s) pelas regras do servidor.`:""});
+      await saveSettings({cloudCursors:cursors,cloudCursorsOwner:me.id+":"+me.role+":"+me.studentId,cloudLastSync:new Date().toISOString(),cloudLastError:rejected.length?`${plural(rejected.length,"alteração")} recusada(s) pelas regras do servidor.`:""});
       await DB.rawPut("syncLog",{id:"cloud-"+Date.now(),direction:"cloud",at:new Date().toISOString(),pushed,applied});
       if(rejected.length){try{window.dispatchEvent(new CustomEvent("tonicao:sync-rejected",{detail:rejected}))}catch(e){}}
       const out={...await getStatus(),pushed,applied,rejected:rejected.length};
