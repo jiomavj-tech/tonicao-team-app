@@ -70,6 +70,20 @@ testadores fica igual à de alunos.
 - Depois dos 14 dias: Painel → **Solicitar acesso à produção** → responder as perguntas.
   O Google costuma responder em até 7 dias.
 
+### Mensagens prontas para o grupo (copiar e colar)
+Primeira, para juntar os e-mails:
+
+```
+Pessoal, o app da academia vai entrar na Play Store e o Google pede 12 alunos testando por 14 dias seguidos antes de liberar. Quem tem Android e topa ajudar, me manda aqui o e-mail do Gmail que usa na Play Store. Leva 2 minutos e não custa nada.
+```
+
+Segunda, depois de cadastrar os e-mails no Play Console (troque LINK pelo link de participação que o Console mostra):
+
+```
+Obrigado por ajudar! Abre este link no celular com o mesmo Gmail que me passou, toca em "Tornar-se testador" e depois instala pela Play Store: LINK
+Importante: não desinstala nem sai do teste por 14 dias, senão a contagem do Google volta do zero. E abre o app umas vezes por semana, faz check-in no treino normalmente.
+```
+
 ## Tirar a barra de endereço do topo
 Sem isto o app funciona, mas mostra uma barra com o endereço do site no topo.
 1. No GitHub, crie um repositório **público** chamado exatamente `jiomavj-tech.github.io`.
