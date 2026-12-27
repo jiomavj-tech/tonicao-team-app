@@ -1623,7 +1623,7 @@ if(mode==="academy"){
       <div class="field"><label>ID interno</label><input id="cfgAcademyId" value="${settings.academyId||"tonicao-sul-ilha"}"></div>
       <div class="field"><label>Cor principal</label><input id="cfgAccent" type="color" value="${settings.accentColor||"#2563eb"}"></div>
       <div class="field"><label>Link público do aplicativo</label><input id="cfgPublicUrl" value="${settings.publicAppUrl||""}" placeholder="https://seu-app.com/"></div>
-      <div class="field"><label>Trocar logo</label><input id="cfgLogo" type="file" accept="image/*"></div>
+      <div class="field"><label>Trocar logo</label><input id="cfgLogo" aria-label="Trocar logo" type="file" accept="image/*"></div>
       <div class="actions"><button class="btn primary" onclick="saveAcademySettings()">Salvar identidade</button><button class="btn secondary" onclick="restoreDefaultLogo()">Restaurar logo padrão</button></div>
     </div>
 
@@ -1633,7 +1633,7 @@ if(mode==="academy"){
       <div class="field"><label>História da unidade</label><textarea id="histUnit" class="tall-textarea">${content.unitHistory||""}</textarea></div>
       <div class="field"><label>Linhagem</label><textarea id="histLineage" class="tall-textarea">${content.lineage||""}</textarea></div>
       <div class="field"><label>Professores / responsáveis</label><textarea id="histProfessors" class="tall-textarea">${content.professors||""}</textarea></div>
-      <div class="field"><label>Fontes / observações</label><textarea id="histSources" class="tall-textarea">${content.sourcesNote||""}</textarea></div>
+      <div class="field"><label>Fontes / observações</label><textarea id="histSources" aria-label="Fontes e observações" class="tall-textarea">${content.sourcesNote||""}</textarea></div>
       <button class="btn secondary full" onclick="saveAcademyContent()">Salvar história</button>
     </div>
 
@@ -1644,7 +1644,7 @@ if(mode==="academy"){
 
     <div class="section-title"><h2>Galeria histórica</h2></div>
     <div class="card">
-      <div class="field"><label>Foto</label><input id="galleryFile" type="file" accept="image/*"></div>
+      <div class="field"><label>Foto</label><input id="galleryFile" aria-label="Escolher foto da galeria" type="file" accept="image/*"></div>
       <div class="field"><label>Legenda</label><input id="galleryCaption" placeholder="Ex.: Primeira turma da unidade"></div>
       <button class="btn primary full" onclick="saveGalleryPhoto()">Adicionar foto</button>
     </div>
@@ -1743,7 +1743,7 @@ if(mode==="access"){
     ${settings.role==="professor"?`
       <div class="section-title"><h2>Gerar convite do aluno</h2></div>
       <div class="card">
-        <div class="field"><label>Aluno</label><select id="inviteStudent">${students.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select></div>
+        <div class="field"><label>Aluno</label><select id="inviteStudent" aria-label="Aluno">${students.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select></div>
         <button class="btn primary full" onclick="generateStudentInvite()">Gerar convite e QR</button>
       </div>`:`
       <div class="section-title"><h2>Vincular este aparelho</h2></div>
@@ -1771,7 +1771,7 @@ if(mode==="backup"){
     </div>
     <div class="section-title"><h2>Restaurar / importar</h2></div>
     <div class="card">
-      <input id="syncFileInput" type="file" accept=".json,application/json">
+      <input id="syncFileInput" aria-label="Escolher arquivo de backup" type="file" accept=".json,application/json">
       <div class="actions">
         <button class="btn secondary" onclick="importSyncFile('merge')">Mesclar dados</button>
         <button class="btn danger" onclick="confirmReplaceImport()">Substituir dados locais</button>
@@ -2940,7 +2940,7 @@ async function applyAuthRole(){
 function authRoleLabel(u){return TonicaoAuth.ROLE_LABEL[u?.role]||"Usuário";}
 
 async function renderAll(){const authUser=await applyAuthRole();if(!authUser)return;await processInviteFromUrl();const settings=await getSettings();if(!(await renderAcademyAccessGate(authUser)))return;document.getElementById("roleSelect").value=settings.role;document.querySelector(".brand h1").textContent=`${settings.academyName||settings.academy||"Tonicão Team"} ${settings.unitName||settings.unit?"• "+(settings.unitName||settings.unit):""}`;
-document.getElementById("topSubtitle").textContent=`${authRoleLabel(authUser)} • v0.70`;if(settings.role==="professor")await renderProfessorHome();else await renderStudentHome();await renderCheckin();await renderStudents();await renderGraduation();await renderMore(currentMoreMode||"menu");updateGlobalBack();await TonicaoNotifications?.syncInbox?.({showDevice:true});if(settings.role==="professor")dispatchDeviceAlerts(false)}
+document.getElementById("topSubtitle").textContent=`${authRoleLabel(authUser)} • v0.71`;if(settings.role==="professor")await renderProfessorHome();else await renderStudentHome();await renderCheckin();await renderStudents();await renderGraduation();await renderMore(currentMoreMode||"menu");updateGlobalBack();await TonicaoNotifications?.syncInbox?.({showDevice:true});if(settings.role==="professor")dispatchDeviceAlerts(false)}
 document.getElementById("roleSelect").addEventListener("change",()=>{});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 (async()=>{await ensureSeed();await ensureProductionCleanV22();try{const _s=await getSettings();if(!_s.sanitizedV021){await DB.sanitizeAllStores();const s2=await getSettings();s2.sanitizedV021=true;await DB.rawPut("settings",s2)}}catch(e){console.warn("Limpeza v0.23",e)}await ensureDefaultV05Data();await ensurePilotHistoryV08();await ensurePilotTimelineV09();await ensureGraduationTracksV14();await ensureOfficialMaterialsV18();await ensureRoleHierarchyV16();await ensureV027Migrations();if(await renderAuthGate())await renderAll()})();
