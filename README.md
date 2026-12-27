@@ -1,28 +1,24 @@
-# Tonicão Team Sul da Ilha — v0.22
+# Tonicão Team Sul da Ilha
 
-Versão de **hardening para homologação**.
+App da equipe de Jiu-Jitsu para professor, dono e alunos: check-in por QR ou código,
+presença, graduação (faixa e graus), pontuação e ranking, eventos, família e
+dependentes, carteirinha com foto. Funciona sem internet e sincroniza quando volta.
 
-O objetivo desta versão é estabilizar publicação, segurança, identidade, convites e datas antes de usar dados reais.
+- **No ar:** https://jiomavj-tech.github.io/tonicao-team-app/
+- **Banco e login:** Firebase (projeto `tonicao-sul-ilha`), regras em `regras-firestore.txt`
+- **Versão:** a que aparece no topo do app (ex.: `Aluno • v0.71`)
 
-## Configuração principal
-Edite `config.js` depois que o backend estiver publicado:
+## Como atualizar
+Veja `COMO-ATUALIZAR.md`. Em resumo: edite os arquivos em `src/`, rode `node build.js`
+(monta o `index.html` e atualiza o cache do `sw.js`) e publique na `main`.
+O GitHub Pages publica o site em cerca de 1 minuto.
 
-```js
-apiBase: "https://SEU-SERVIDOR.onrender.com"
-```
+## Antes de publicar: testes
+A pasta `testes/` roda o app contra o simulador do Firebase, sem tocar nos dados reais
+(veja `testes/LEIA-ME.md`). As regras do banco só são publicadas se os testes delas passarem.
 
-Não coloque `/api/sync` no final.
-
-## Modos
-- `mode: "production"`: não cria alunos/eventos fictícios.
-- `mode: "demo"`: permite dados de demonstração.
-
-## Backend
-Variáveis recomendadas:
-- `TONICAO_BOOTSTRAP_SECRET` (obrigatória para criar o primeiro Admin remoto)
-- `TONICAO_ALLOWED_ORIGINS=https://jiomavj-tech.github.io`
-- `TONICAO_TIMEZONE=America/Sao_Paulo`
-- `TONICAO_INVITE_TTL_HOURS=72`
-- `TONICAO_DB=/var/data/tonicao_sync.sqlite3` em produção persistente
-
-Veja `HARDENING-v0.22.md`.
+## Outros documentos
+- `BACKUP.md` — cópia de segurança do banco
+- `DESIGN-SYSTEM.md` — cores e componentes
+- `regras-firestore.txt` — quem pode ler e gravar cada coisa
+- Histórico das versões: mensagens dos commits (`v0.xx — ...`)
