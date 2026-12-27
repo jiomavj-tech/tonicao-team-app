@@ -66,7 +66,7 @@
         ["Aluno sem Gmail? Use \"➕ Criar acesso com e-mail e senha\": você define a senha, confere pelo 👁 e manda pelo WhatsApp.",
          "A senha aparece uma vez só. Depois ninguém consegue vê-la, nem você — o servidor guarda só um cálculo embaralhado."],
         ["Em \"Aguardando confirmação\", toque em \"Confirmar cadastro\" ou \"Recusar\".",
-         "Só entra na academia quem você aprovou."],
+         "Só entra na academia quem você aprovou. Se o aluno criou a senha pelo link, confirmar já libera o acesso dele: aparece \"Cadastro confirmado e acesso liberado\"."],
         ["Toque no aluno para abrir a ficha: Foto, Graduação, Trilha/Faixa e Convite.",
          "A ficha é o histórico oficial do aluno: faixa, graus, treinos e pagamento."],
         ["Em \"Situação\", use \"Liberar\" ou \"Pendente\".",

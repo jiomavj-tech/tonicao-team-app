@@ -1802,7 +1802,7 @@ if(mode==="privacy"){
       <p class="small muted"><strong>Decisões de graduação:</strong> presença, tempo e checklist são referências; a decisão continua sendo do Professor.</p>
       <button class="btn primary full" onclick="exportMyDataV027()">⬇️ Exportar meus dados</button>
     </div>
-    <div class="notice" style="margin-top:12px"><strong>Correção ou exclusão</strong><div class="small">Para corrigir ou solicitar exclusão de dados, procure o Administrador/Dono da academia. A exclusão deve respeitar registros que a academia precise manter por obrigação legal ou para resolver pendências.</div></div>
+    <div class="notice" style="margin-top:12px"><strong>Correção ou exclusão</strong><div class="small">Para corrigir dados, procure o Professor ou o Administrador/Dono. Para apagar a própria conta, o aluno usa “Excluir minha conta”, logo abaixo. A exclusão deve respeitar registros que a academia precise manter por obrigação legal ou para resolver pendências.</div></div>
     <div class="notice" style="margin-top:12px"><strong>Academia atual</strong><div class="small">${esc(settings.academyName||"Academia")} • ${esc(settings.unitName||"Unidade")} • ID ${esc(settings.academyId||currentAcademyIdV027())}</div></div>`;
   return
 }
@@ -2940,7 +2940,7 @@ async function applyAuthRole(){
 function authRoleLabel(u){return TonicaoAuth.ROLE_LABEL[u?.role]||"Usuário";}
 
 async function renderAll(){const authUser=await applyAuthRole();if(!authUser)return;await processInviteFromUrl();const settings=await getSettings();if(!(await renderAcademyAccessGate(authUser)))return;document.getElementById("roleSelect").value=settings.role;document.querySelector(".brand h1").textContent=`${settings.academyName||settings.academy||"Tonicão Team"} ${settings.unitName||settings.unit?"• "+(settings.unitName||settings.unit):""}`;
-document.getElementById("topSubtitle").textContent=`${authRoleLabel(authUser)} • v0.74`;if(settings.role==="professor")await renderProfessorHome();else await renderStudentHome();await renderCheckin();await renderStudents();await renderGraduation();await renderMore(currentMoreMode||"menu");updateGlobalBack();await TonicaoNotifications?.syncInbox?.({showDevice:true});if(settings.role==="professor")dispatchDeviceAlerts(false)}
+document.getElementById("topSubtitle").textContent=`${authRoleLabel(authUser)} • v0.75`;if(settings.role==="professor")await renderProfessorHome();else await renderStudentHome();await renderCheckin();await renderStudents();await renderGraduation();await renderMore(currentMoreMode||"menu");updateGlobalBack();await TonicaoNotifications?.syncInbox?.({showDevice:true});if(settings.role==="professor")dispatchDeviceAlerts(false)}
 document.getElementById("roleSelect").addEventListener("change",()=>{});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 (async()=>{await ensureSeed();await ensureProductionCleanV22();try{const _s=await getSettings();if(!_s.sanitizedV021){await DB.sanitizeAllStores();const s2=await getSettings();s2.sanitizedV021=true;await DB.rawPut("settings",s2)}}catch(e){console.warn("Limpeza v0.23",e)}await ensureDefaultV05Data();await ensurePilotHistoryV08();await ensurePilotTimelineV09();await ensureGraduationTracksV14();await ensureOfficialMaterialsV18();await ensureRoleHierarchyV16();await ensureV027Migrations();if(await renderAuthGate())await renderAll()})();
