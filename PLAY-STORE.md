@@ -46,7 +46,7 @@ O jeito mais fácil, sem instalar nada:
 
 ### 7. Página da loja
 Preencha com os textos e imagens da pasta `loja/`.
-Tire 2 a 4 capturas de tela do app no seu celular.
+As capturas de tela já estão prontas em `loja/imagens/capturas/` (6 telas, alunos fictícios do modo demonstração).
 
 > A automação do GitHub (`android-play.yml`) continua aqui como opção para depois:
 > ela monta o app sozinha se a chave for colocada no cofre (Secrets) do repositório.

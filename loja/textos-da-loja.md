@@ -36,8 +36,11 @@ https://jiomavj-tech.github.io/tonicao-team-app/privacidade.html
 ## Imagens
 - Ícone 512x512: `loja/imagens/icone-512.png`
 - Gráfico de destaque 1024x500: `loja/imagens/grafico-destaque-1024x500.png`
-- Capturas de tela: tire pelo menos 2 (o ideal são 4) no seu celular com o app aberto:
-  tela inicial, check-in, ranking e carteirinha. Use um aluno de teste, sem dados reais de criança.
+- Capturas de tela (1080x1920, prontas): `loja/imagens/capturas/`
+  1. Início do aluno · 2. Check-in e aulas da semana · 3. Graduação do aluno · 4. Ranking ·
+  5. Painel do professor · 6. Lista de alunos.
+  Tiradas no modo demonstração do app, com alunos fictícios (nenhum dado real). A Play Store pede
+  de 2 a 8; sugestão de ordem: 1, 5, 4, 2, 6, 3. Se preferir, troque por capturas do seu celular.
 
 ---
 
