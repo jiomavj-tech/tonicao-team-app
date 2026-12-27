@@ -46,5 +46,12 @@ console.log('PENDENTES depois', await S2.page.evaluate(async () => JSON.stringif
 const depois = (await listar(`${A}/attendance`)).length;
 ok('responsável vê os dois perfis no check-in', marcados.length === 2, 'perfis=' + marcados.length);
 ok('check-in do responsável sobe; o do filho novo espera o professor liberar o pagamento', depois - antes >= 1, `antes=${antes} depois=${depois}`);
+const [dlF] = await Promise.all([S2.page.waitForEvent('download', { timeout: 8000 }).catch(() => null), S2.page.evaluate(() => exportMyDataV027())]);
+const meus = dlF ? JSON.parse((await import('node:fs')).readFileSync(await dlF.path(), 'utf8')) : {};
+ok('Exportar meus dados traz o filho em "dependentes"', Array.isArray(meus.dependentes) && meus.dependentes.length >= 1 && !!meus.dependentes[0].student?.name, 'dependentes=' + (meus.dependentes || []).map(d => d.student?.name).join(','));
+const permitidos = new Set([meus.account?.studentId, ...(meus.dependentes || []).map(d => d.student?.id)].filter(Boolean));
+const achados = new Set(); JSON.stringify(meus, (k, v) => { if (k === 'studentId' && v) achados.add(v); return v; });
+achados.delete(''); for (const d of meus.dependentes || []) if (d.student?.id) achados.add(d.student.id);
+ok('exportação só traz o próprio aluno e os filhos', [...achados].every(id => permitidos.has(id)), [...achados].join(','));
 ok('sem erro de JavaScript', ![...P.erros, ...S.erros, ...S2.erros].some(e => e.startsWith('ERRO JS')), [...P.erros, ...S.erros, ...S2.erros].filter(e => e.startsWith('ERRO JS')).join(' | '));
 console.log(res.join('\n')); await P.b.close(); await S.b.close(); await S2.b.close();
