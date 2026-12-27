@@ -116,6 +116,7 @@ async function importDatabasePackage(file, mode="merge"){
   // Preserva a conexão com o servidor deste aparelho
   const localSettings=(await DB.getOne("settings","app"))||{id:"app"};
   const keep={};for(const k of [...SECRET_SETTINGS,"cloudEndpoint","cloudEnabled","cloudCursor","deviceId"])if(localSettings[k]!==undefined)keep[k]=localSettings[k];
+  let mantidos=0;
   if(mode==="replace"){
     for(const store of TONICAO_STORES){
       try{await DB.clearStore(store)}catch(e){}
@@ -126,11 +127,17 @@ async function importDatabasePackage(file, mode="merge"){
     const restored=await deserializeValues(store,values||[]);
     for(let value of restored){
       if(store==="settings"&&value?.id==="app") value={...value,...keep};
+      // v0.85: ao mesclar, um backup antigo não desfaz o que mudou depois (pontos, graduação, pagamento).
+      if(mode==="merge"&&store!=="settings"&&value?.id!=null){
+        const atual=await DB.getOne(store,value.id);
+        if(atual&&String(atual.updatedAt||"")>=String(value.updatedAt||"")){mantidos++;continue}
+      }
       await DB.put(store,value,{preserveUpdatedAt:true}); // não "rejuvenesce" dados antigos do backup
     }
   }
   if(!(payload.data?.settings||[]).some(v=>v.id==="app")&&mode==="replace") await DB.put("settings",{...localSettings,...keep});
   await DB.put("syncLog",{id:"sync-"+Date.now(),direction:"import",scope:payload.scope||"unknown",at:new Date().toISOString(),count:Object.values(payload.data||{}).reduce((a,v)=>a+(v?.length||0),0)});
+  payload.mantidos=mantidos;
   return payload;
 }
 async function buildInviteToken(student, settings){

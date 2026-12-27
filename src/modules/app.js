@@ -2063,13 +2063,13 @@ async function importSyncFile(mode="merge"){
   if(!file){toast("Escolha um arquivo JSON.");return}
   try{
     const result=await TonicaoSync.importDatabasePackage(file,mode);
-    toast(`Importação concluída (${result.scope||"dados"}).`);
+    toast(`Importação concluída (${result.scope||"dados"}).${result.mantidos?` ${result.mantidos} registro(s) já estavam mais novos e foram mantidos.`:""}`);
     await renderAll();goPage("home");
   }catch(e){toast(e.message||"Falha ao importar.")}
 }
 function confirmReplaceImport(){
-  showModal(`<h3>Substituir dados locais?</h3><p>Esta opção apaga os dados deste aparelho antes da importação.</p>
-    <div class="notice payment"><strong>Atenção</strong><div class="small">Use apenas com um backup válido.</div></div>
+  showModal(`<h3>Substituir pelos dados do backup?</h3><p>Esta opção apaga os dados deste aparelho e coloca os do arquivo no lugar.</p>
+    <div class="notice payment"><strong>Atenção</strong><div class="small">Com a sincronização ligada, o que estiver no backup volta a valer para todos os aparelhos da academia. Pontos, graduações e pagamentos lançados depois do backup voltam ao que estava no arquivo. Para só recuperar o que falta, use "Mesclar dados".</div></div>
     <button class="btn danger full" onclick="closeModal();importSyncFile('replace')">Sim, substituir</button>
     <button class="btn secondary full" style="margin-top:8px" onclick="closeModal()">Cancelar</button>`);
 }
@@ -2948,7 +2948,7 @@ async function applyAuthRole(){
 function authRoleLabel(u){return TonicaoAuth.ROLE_LABEL[u?.role]||"Usuário";}
 
 async function renderAll(){const authUser=await applyAuthRole();if(!authUser)return;await processInviteFromUrl();const settings=await getSettings();if(!(await renderAcademyAccessGate(authUser)))return;document.getElementById("roleSelect").value=settings.role;document.querySelector(".brand h1").textContent=`${settings.academyName||settings.academy||"Tonicão Team"} ${settings.unitName||settings.unit?"• "+(settings.unitName||settings.unit):""}`;
-document.getElementById("topSubtitle").textContent=`${authRoleLabel(authUser)} • v0.84`;if(settings.role==="professor")await renderProfessorHome();else await renderStudentHome();await renderCheckin();await renderStudents();await renderGraduation();await renderMore(currentMoreMode||"menu");updateGlobalBack();await TonicaoNotifications?.syncInbox?.({showDevice:true});if(settings.role==="professor")dispatchDeviceAlerts(false)}
+document.getElementById("topSubtitle").textContent=`${authRoleLabel(authUser)} • v0.85`;if(settings.role==="professor")await renderProfessorHome();else await renderStudentHome();await renderCheckin();await renderStudents();await renderGraduation();await renderMore(currentMoreMode||"menu");updateGlobalBack();await TonicaoNotifications?.syncInbox?.({showDevice:true});if(settings.role==="professor")dispatchDeviceAlerts(false)}
 document.getElementById("roleSelect").addEventListener("change",()=>{});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 (async()=>{await ensureSeed();await ensureProductionCleanV22();try{const _s=await getSettings();if(!_s.sanitizedV021){await DB.sanitizeAllStores();const s2=await getSettings();s2.sanitizedV021=true;await DB.rawPut("settings",s2)}}catch(e){console.warn("Limpeza v0.23",e)}await ensureDefaultV05Data();await ensurePilotHistoryV08();await ensurePilotTimelineV09();await ensureGraduationTracksV14();await ensureOfficialMaterialsV18();await ensureRoleHierarchyV16();await ensureV027Migrations();if(await renderAuthGate())await renderAll()})();

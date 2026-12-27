@@ -1,4 +1,4 @@
-const CACHE="tonicao-v0.84.0";
+const CACHE="tonicao-v0.85.0";
 const ASSETS=["./", "./index.html", "./features-v032-family.js", "./assets/icon-192.png", "./assets/icon-512.png", "./assets/icon-maskable-192.png", "./assets/icon-maskable-512.png", "./assets/apple-touch-icon.png", "./manifest.json", "./vendor/qrcode-bundle.js", "./vendor/jsqr.js", "./assets/logo-tonicao.jpg", "./assets/logo-tonicao-tela.jpg", "./assets/exame-faixa-azul-2026.pdf", "./assets/exame-faixa-roxa-2026.pdf", "./assets/exame-faixa-marrom-2026.pdf", "./assets/exame-faixa-preta-2026.pdf", "./assets/institucional-sistema-pontuacao.jpg", "./assets/institucional-etiqueta-dojo.jpg", "./assets/referencia-graduacao-ibjjf.jpg", "./assets/galeria-retratos-ct-01.jpg", "./assets/galeria-retratos-ct-02.jpg", "./assets/galeria-retrato-ct-03.jpg", "./assets/identidade-lutar-e-crescer.jpg", "./assets/identidade-fernando-carvalho-bjj.jpg", "./assets/institucional-regras-ct.jpg"];
 // v0.21: API e outros domínios NUNCA passam pelo cache; HTML/JS/CSS buscam a versão nova primeiro.
 self.addEventListener("install",e=>{

@@ -399,7 +399,7 @@ details>summary{padding:12px 0;cursor:pointer}
       <img class="brand-logo" src="./assets/logo-tonicao-tela.jpg" alt="Tonicão Team">
       <div class="brand">
         <h1>Tonicão Team Sul da Ilha</h1>
-        <p id="topSubtitle">v0.84</p>
+        <p id="topSubtitle">v0.85</p>
       </div>
       <div class="spacer"></div>
       <button id="accountBtn" onclick="accountMenu()" aria-label="Minha conta" title="Minha conta"
@@ -838,6 +838,7 @@ async function importDatabasePackage(file, mode="merge"){
   // Preserva a conexão com o servidor deste aparelho
   const localSettings=(await DB.getOne("settings","app"))||{id:"app"};
   const keep={};for(const k of [...SECRET_SETTINGS,"cloudEndpoint","cloudEnabled","cloudCursor","deviceId"])if(localSettings[k]!==undefined)keep[k]=localSettings[k];
+  let mantidos=0;
   if(mode==="replace"){
     for(const store of TONICAO_STORES){
       try{await DB.clearStore(store)}catch(e){}
@@ -848,11 +849,17 @@ async function importDatabasePackage(file, mode="merge"){
     const restored=await deserializeValues(store,values||[]);
     for(let value of restored){
       if(store==="settings"&&value?.id==="app") value={...value,...keep};
+      // v0.85: ao mesclar, um backup antigo não desfaz o que mudou depois (pontos, graduação, pagamento).
+      if(mode==="merge"&&store!=="settings"&&value?.id!=null){
+        const atual=await DB.getOne(store,value.id);
+        if(atual&&String(atual.updatedAt||"")>=String(value.updatedAt||"")){mantidos++;continue}
+      }
       await DB.put(store,value,{preserveUpdatedAt:true}); // não "rejuvenesce" dados antigos do backup
     }
   }
   if(!(payload.data?.settings||[]).some(v=>v.id==="app")&&mode==="replace") await DB.put("settings",{...localSettings,...keep});
   await DB.put("syncLog",{id:"sync-"+Date.now(),direction:"import",scope:payload.scope||"unknown",at:new Date().toISOString(),count:Object.values(payload.data||{}).reduce((a,v)=>a+(v?.length||0),0)});
+  payload.mantidos=mantidos;
   return payload;
 }
 async function buildInviteToken(student, settings){
@@ -3885,13 +3892,13 @@ async function importSyncFile(mode="merge"){
   if(!file){toast("Escolha um arquivo JSON.");return}
   try{
     const result=await TonicaoSync.importDatabasePackage(file,mode);
-    toast(`Importação concluída (${result.scope||"dados"}).`);
+    toast(`Importação concluída (${result.scope||"dados"}).${result.mantidos?` ${result.mantidos} registro(s) já estavam mais novos e foram mantidos.`:""}`);
     await renderAll();goPage("home");
   }catch(e){toast(e.message||"Falha ao importar.")}
 }
 function confirmReplaceImport(){
-  showModal(`<h3>Substituir dados locais?</h3><p>Esta opção apaga os dados deste aparelho antes da importação.</p>
-    <div class="notice payment"><strong>Atenção</strong><div class="small">Use apenas com um backup válido.</div></div>
+  showModal(`<h3>Substituir pelos dados do backup?</h3><p>Esta opção apaga os dados deste aparelho e coloca os do arquivo no lugar.</p>
+    <div class="notice payment"><strong>Atenção</strong><div class="small">Com a sincronização ligada, o que estiver no backup volta a valer para todos os aparelhos da academia. Pontos, graduações e pagamentos lançados depois do backup voltam ao que estava no arquivo. Para só recuperar o que falta, use "Mesclar dados".</div></div>
     <button class="btn danger full" onclick="closeModal();importSyncFile('replace')">Sim, substituir</button>
     <button class="btn secondary full" style="margin-top:8px" onclick="closeModal()">Cancelar</button>`);
 }
@@ -4770,7 +4777,7 @@ async function applyAuthRole(){
 function authRoleLabel(u){return TonicaoAuth.ROLE_LABEL[u?.role]||"Usuário";}
 
 async function renderAll(){const authUser=await applyAuthRole();if(!authUser)return;await processInviteFromUrl();const settings=await getSettings();if(!(await renderAcademyAccessGate(authUser)))return;document.getElementById("roleSelect").value=settings.role;document.querySelector(".brand h1").textContent=`${settings.academyName||settings.academy||"Tonicão Team"} ${settings.unitName||settings.unit?"• "+(settings.unitName||settings.unit):""}`;
-document.getElementById("topSubtitle").textContent=`${authRoleLabel(authUser)} • v0.84`;if(settings.role==="professor")await renderProfessorHome();else await renderStudentHome();await renderCheckin();await renderStudents();await renderGraduation();await renderMore(currentMoreMode||"menu");updateGlobalBack();await TonicaoNotifications?.syncInbox?.({showDevice:true});if(settings.role==="professor")dispatchDeviceAlerts(false)}
+document.getElementById("topSubtitle").textContent=`${authRoleLabel(authUser)} • v0.85`;if(settings.role==="professor")await renderProfessorHome();else await renderStudentHome();await renderCheckin();await renderStudents();await renderGraduation();await renderMore(currentMoreMode||"menu");updateGlobalBack();await TonicaoNotifications?.syncInbox?.({showDevice:true});if(settings.role==="professor")dispatchDeviceAlerts(false)}
 document.getElementById("roleSelect").addEventListener("change",()=>{});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 (async()=>{await ensureSeed();await ensureProductionCleanV22();try{const _s=await getSettings();if(!_s.sanitizedV021){await DB.sanitizeAllStores();const s2=await getSettings();s2.sanitizedV021=true;await DB.rawPut("settings",s2)}}catch(e){console.warn("Limpeza v0.23",e)}await ensureDefaultV05Data();await ensurePilotHistoryV08();await ensurePilotTimelineV09();await ensureGraduationTracksV14();await ensureOfficialMaterialsV18();await ensureRoleHierarchyV16();await ensureV027Migrations();if(await renderAuthGate())await renderAll()})();
