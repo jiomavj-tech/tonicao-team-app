@@ -51,6 +51,15 @@ Tire 2 a 4 capturas de tela do app no seu celular.
 > A automação do GitHub (`android-play.yml`) continua aqui como opção para depois:
 > ela monta o app sozinha se a chave for colocada no cofre (Secrets) do repositório.
 
+## Antes do teste: cada aluno com conta no app
+Desde a v0.70, o aluno se cadastra sozinho e, quando você aprova, a conta dele já
+fica liberada. Para os testadores:
+1. No app, em **Alunos**, toque em **📩 Aluno preenche** e mande o link no grupo.
+2. Cada um preenche nome, telefone, e-mail e cria a senha.
+3. Você toca em **Confirmar cadastro**: aparece "Cadastro confirmado e acesso liberado".
+Use o mesmo e-mail do Gmail que o aluno usa na Play Store, assim a lista de
+testadores fica igual à de alunos.
+
 ## Teste fechado (obrigatório para conta pessoal nova)
 - Pelo menos **12 alunos** com Android, inscritos **14 dias seguidos**.
   Quem sai e volta começa a contagem do zero. Chame uns 15 para ter folga.
