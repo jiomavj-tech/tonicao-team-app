@@ -65,10 +65,14 @@ service cloud.firestore {
           || (isProf(a) && request.resource.data.role == 'aluno')
         );
         // Professor pode vincular/remover dependentes em uma conta de responsável/aluno.
-        allow update: if isAdmin(a)
+        // v0.84: o Dono da academia e a própria conta de quem está mexendo continuam Administrador e ativos
+        // (antes um toque em "Desativar" na própria conta trancava o Dono para fora do app).
+        allow update: if (isAdmin(a) && (
+              (uid != request.auth.uid && uid != get(academyPath(a)).data.ownerUid)
+              || (request.resource.data.role == 'admin' && request.resource.data.active == true)))
           || (isProf(a) && resource.data.role == 'aluno' && request.resource.data.role == 'aluno');
         // v0.75: o aluno pode apagar a própria conta (exigência da Play Store).
-        allow delete: if (isAdmin(a) && uid != request.auth.uid)
+        allow delete: if (isAdmin(a) && uid != request.auth.uid && uid != get(academyPath(a)).data.ownerUid)
           || (signed() && uid == request.auth.uid && resource.data.role == 'aluno');
       }
 
