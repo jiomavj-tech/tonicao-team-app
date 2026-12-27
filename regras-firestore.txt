@@ -1,5 +1,6 @@
 rules_version = '2';
 // Tonicão Team v0.32 — multiacademia, plataforma, consentimento e família/dependentes.
+// v0.75 — o aluno pode apagar a própria conta e deixar um pedido de exclusão dos dados.
 // v0.70 — o autocadastro pode levar o e-mail, para a aprovação liberar a conta que o aluno já criou.
 // v0.68 — textos de quem não é da equipe não aceitam < > " ` e os ids de convite só letras, números, - e _.
 service cloud.firestore {
@@ -66,7 +67,29 @@ service cloud.firestore {
         // Professor pode vincular/remover dependentes em uma conta de responsável/aluno.
         allow update: if isAdmin(a)
           || (isProf(a) && resource.data.role == 'aluno' && request.resource.data.role == 'aluno');
-        allow delete: if isAdmin(a) && uid != request.auth.uid;
+        // v0.75: o aluno pode apagar a própria conta (exigência da Play Store).
+        allow delete: if (isAdmin(a) && uid != request.auth.uid)
+          || (signed() && uid == request.auth.uid && resource.data.role == 'aluno');
+      }
+
+      // v0.75: pedido de exclusão de conta. O aluno registra antes de apagar a conta;
+      // o Professor/Dono vê o pedido e apaga a ficha e os dados pessoais.
+      match /deletionRequests/{uid} {
+        allow create: if signed() && uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['uid','name','email','studentId','dependentStudentIds','createdAt','status','_srv','_by'])
+          && request.resource.data.uid == uid
+          && request.resource.data.status == 'pending'
+          && cleanField(request.resource.data, 'name', 120)
+          && cleanField(request.resource.data, 'email', 200)
+          && cleanField(request.resource.data, 'studentId', 80)
+          && cleanField(request.resource.data, 'createdAt', 40)
+          && request.resource.data.get('dependentStudentIds', []) is list
+          && request.resource.data.get('dependentStudentIds', []).size() <= 20;
+        allow read: if isStaff(a) || (signed() && uid == request.auth.uid);
+        allow update: if isStaff(a)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','doneAt','doneBy','_srv','_by'])
+          && request.resource.data.status in ['pending','done'];
+        allow delete: if isAdmin(a);
       }
 
       match /registrationInvites/{token} {
