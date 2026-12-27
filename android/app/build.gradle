@@ -15,7 +15,7 @@ android {
         targetSdk 36
         // Cada montagem no GitHub ganha um número maior (a Play Store exige).
         versionCode((env.VERSION_CODE ?: "1") as Integer)
-        versionName(env.VERSION_NAME ?: "0.67")
+        versionName(env.VERSION_NAME ?: "1.0")   // nome que a Play Store mostra; o conteúdo do app vem do site (v0.xx no topo)
     }
 
     signingConfigs {
