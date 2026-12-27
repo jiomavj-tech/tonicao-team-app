@@ -156,12 +156,14 @@
     /* v0.57: alunos com ficha e sem conta nenhuma — o "limbo" */
     const comConta=new Set(users.filter(u=>u.studentId).map(u=>u.studentId));
     const semAcesso=students.filter(s=>s.active!==false&&!comConta.has(s.id)&&s.phone);
-    const limbo=semAcesso.length?`<div class="section-title" style="margin-top:12px"><h2>⚠️ Sem acesso ao aplicativo</h2><span class="pill amber">${semAcesso.length}</span></div>
+    /* v0.72: a lista vem fechada, com a contagem à vista. Aberta, ela empurrava
+       a lista de alunos para o fim da tela quando muitos ainda não têm acesso. */
+    const limbo=semAcesso.length?`<details class="limbo-acesso" style="margin-top:12px"><summary style="cursor:pointer;list-style:none"><div class="section-title" style="margin:0"><h2>⚠️ Sem acesso ao aplicativo</h2><span class="pill amber">${semAcesso.length}</span></div><span class="small muted">Toque para ver quem ainda não entra no aplicativo</span></summary>
       <p class="small muted">Têm ficha e treinam normalmente, mas não conseguem entrar no aplicativo. Crie o acesso ou deixe assim, se eles não forem usar.</p>
       <div class="list">${semAcesso.slice(0,20).map(s=>`<div class="list-item" style="cursor:default"><div class="icon">🔓</div>
         <div class="meta" style="flex:1"><strong>${esc(s.name)}</strong><span class="small muted">${esc(s.email||"sem e-mail no cadastro")}</span></div>
         <button class="btn primary" onclick="newStudentAccountV035('${esc(s.id)}')">Criar acesso</button></div>`).join("")}</div>
-      ${semAcesso.length>20?`<p class="small muted">e mais ${semAcesso.length-20}…</p>`:""}`:"";
+      ${semAcesso.length>20?`<p class="small muted">e mais ${semAcesso.length-20}…</p>`:""}</details>`:"";
 
     const corpo=`<button class="btn primary full" style="margin:10px 0" onclick="newStudentAccountV035()">➕ Criar acesso com e-mail e senha</button>
       ${pending.length?`<div class="list">${pending.map(u=>`<div class="list-item" style="cursor:default"><div class="icon">⏳</div>

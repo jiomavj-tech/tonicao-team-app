@@ -1,7 +1,7 @@
 // Testa as regras do Firestore do Tonicão no simulador. Uso: node testar.mjs <arquivo-de-regras>
 import fs from 'node:fs';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
-import { doc, setDoc, updateDoc, getDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, updateDoc, getDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
 const rules = fs.readFileSync(process.argv[2], 'utf8');
 const env = await initializeTestEnvironment({ projectId: 'demo-tonicao', firestore: { rules, host: '127.0.0.1', port: Number(process.env.FIRESTORE_PORT || 8080) } });
 const A = 'academies/tonicao-sul-ilha';
@@ -64,6 +64,17 @@ await caso('aluno apaga a própria foto', true, () => setDoc(doc(as('aluno1'), A
 await caso('professor grava foto de aluno', true, () => setDoc(doc(as('prof1'), A + '/studentPhotos/stu3'), { id: 'stu3', photo: fotoReal, updatedAt: agora, ...meta('prof1') }));
 await caso('aluno grava foto com código', false, () => setDoc(doc(as('aluno1'), A + '/studentPhotos/stu1'), { id: 'stu1', photo: 'x" onerror="alert(1)', updatedAt: agora, ...meta('aluno1') }));
 await caso('aluno grava foto de outro aluno', false, () => setDoc(doc(as('aluno1'), A + '/studentPhotos/stu5'), { id: 'stu5', photo: fotoReal, updatedAt: agora, ...meta('aluno1') }));
+// ---- Exclusão de conta (v0.75)
+const pedido = (uid, x = {}) => ({ uid, name: 'Aluno Um', email: 'a1@x.com', studentId: 'stu1', dependentStudentIds: ['stu2'], createdAt: agora, status: 'pending', ...meta(uid), ...x });
+await caso('aluno registra pedido de exclusão', true, () => setDoc(doc(as('aluno1'), A + '/deletionRequests/aluno1'), pedido('aluno1')));
+await caso('pedido de exclusão no nome de outro', false, () => setDoc(doc(as('aluno1'), A + '/deletionRequests/prof1'), pedido('prof1')));
+await caso('pedido de exclusão com código', false, () => setDoc(doc(as('novo1'), A + '/deletionRequests/novo1'), pedido('novo1', { name: '<img src=x>' })));
+await caso('professor lê o pedido', true, () => getDoc(doc(as('prof1'), A + '/deletionRequests/aluno1')));
+await caso('outro aluno não lê o pedido', false, () => getDoc(doc(as('novo2'), A + '/deletionRequests/aluno1')));
+await caso('professor marca o pedido como feito', true, () => updateDoc(doc(as('prof1'), A + '/deletionRequests/aluno1'), { status: 'done', doneAt: agora, doneBy: 'prof1', ...meta('prof1') }));
+await caso('aluno apaga a própria conta', true, () => deleteDoc(doc(as('aluno1'), A + '/members/aluno1')));
+await caso('aluno não apaga a conta de outro', false, () => deleteDoc(doc(as('novo1'), A + '/members/prof1')));
+await caso('professor não apaga a própria conta por aqui', false, () => deleteDoc(doc(as('prof1'), A + '/members/prof1')));
 // ---- Leitura pública do convite (link do aluno)
 await caso('ler convite pelo link sem login', true, () => getDoc(doc(pub(), A + '/registrationInvites/conviteprof0001')));
 

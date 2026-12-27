@@ -14,7 +14,7 @@
   --bg:#f4f5f7;
   --card:#ffffff;
   --ink:#151515;
-  --muted:#70737a;
+  --muted:#62656c;
   --line:#e4e6ea;
   --dark:#111213;
   --accent:#2563eb;
@@ -91,7 +91,7 @@ button{cursor:pointer}
   width:min(780px,100%);background:#fff;border-top:1px solid var(--line);
   display:grid;grid-template-columns:repeat(5,1fr);padding:8px 6px 10px;box-shadow:0 -10px 30px rgba(0,0,0,.08)
 }
-.nav button{border:0;background:transparent;color:#777;padding:6px 3px;font-size:11px}
+.nav button{border:0;background:transparent;color:#666;padding:6px 3px;font-size:11px}
 .nav button.active{color:var(--accent);font-weight:800}
 .nav .nav-ico{display:block;font-size:21px;margin-bottom:2px}
 .notice{
@@ -140,13 +140,21 @@ button{cursor:pointer}
 .toast.show{opacity:1}
 .logo-history{width:100%;max-height:220px;object-fit:contain;background:#000;border-radius:16px;margin-bottom:14px}
 .exam-title{font-weight:900;font-size:22px}
-.empty{padding:20px;text-align:center;color:#777}
+.empty{padding:20px;text-align:center;color:#666}
 @media (max-width:520px){
   .grid{grid-template-columns:1fr 1fr}
   .page{padding:14px}
   .topbar{padding-left:14px;padding-right:14px}
   .brand h1{font-size:16px}
   .brand-logo{width:42px;height:42px}
+}
+/* v0.73: em celular estreito o nome da academia ocupa no máximo 2 linhas e o
+   "Professor • v0.xx" fica numa linha só */
+@media (max-width:420px){
+  .brand{min-width:0;flex:1 1 auto}
+  .brand h1{font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .brand p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .topbar{gap:10px}
 }
 
 .session-card{
@@ -371,7 +379,7 @@ body.auth-locked,body.install-locked{overflow:hidden}
 <body>
   <div id="authGate" class="auth-gate">
     <div class="auth-card">
-      <img src="./assets/logo-tonicao.jpg" alt="Logo" class="auth-logo">
+      <img src="./assets/logo-tonicao-tela.jpg" alt="Logo" class="auth-logo">
       <div id="authGateContent"></div>
     </div>
   </div>
@@ -382,10 +390,10 @@ body.auth-locked,body.install-locked{overflow:hidden}
   <div class="app-shell">
     <header class="topbar">
       <button id="globalBackBtn" class="top-back" onclick="appBack()" aria-label="Voltar" title="Voltar">←</button>
-      <img class="brand-logo" src="./assets/logo-tonicao.jpg" alt="Tonicão Team">
+      <img class="brand-logo" src="./assets/logo-tonicao-tela.jpg" alt="Tonicão Team">
       <div class="brand">
         <h1>Tonicão Team Sul da Ilha</h1>
-        <p id="topSubtitle">v0.71</p>
+        <p id="topSubtitle">v0.75</p>
       </div>
       <div class="spacer"></div>
       <button id="accountBtn" onclick="accountMenu()" aria-label="Minha conta" title="Minha conta"
@@ -808,7 +816,7 @@ async function exportDatabasePackage(scope="full", studentId=null){
 }
 async function downloadBackup(){
   const payload=await exportDatabasePackage("full");
-  const date=new Date().toISOString().slice(0,10);
+  const date=localISODate();
   downloadBlob(`tonicao-backup-${date}.json`,new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}));
 }
 async function downloadStudentSync(studentId){
@@ -2701,7 +2709,7 @@ async function renderProfessorHome(){
     ${me?.role==="admin"?`<div class="notice owner-mode"><strong>🛠 Administrador/Dono — modo de manutenção</strong><div class="small">Você pode visualizar toda a operação, mas presença, pontuação e decisões de graduação pertencem ao Professor.</div></div>`:""}
     <div class="hero dashboard-hero">
       <div class="hero-row">
-        <img class="avatar" src="${(await getSettings()).logoDataUrl||"./assets/logo-tonicao.jpg"}" alt="">
+        <img class="avatar" src="${(await getSettings()).logoDataUrl||"./assets/logo-tonicao-tela.jpg"}" alt="">
         <div>
           <h2>Painel do professor</h2>
           <p>${new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"})}</p>
@@ -3310,7 +3318,7 @@ if(mode==="reports"){
   if(!me || !["admin","professor"].includes(me.role)){toast("Sem permissão.");renderMore();return}
   const now=new Date();
   const first=new Date(now.getFullYear(),now.getMonth(),1);
-  const defaultStart=first.toISOString().slice(0,10);
+  const defaultStart=localISODate(first);
   const defaultEnd=todayISO();
   document.getElementById("more").innerHTML=`
     <div class="section-title"><h2>Relatórios</h2><button class="btn secondary" onclick="renderMore()">Voltar</button></div>
@@ -3609,7 +3617,7 @@ if(mode==="privacy"){
       <p class="small muted"><strong>Decisões de graduação:</strong> presença, tempo e checklist são referências; a decisão continua sendo do Professor.</p>
       <button class="btn primary full" onclick="exportMyDataV027()">⬇️ Exportar meus dados</button>
     </div>
-    <div class="notice" style="margin-top:12px"><strong>Correção ou exclusão</strong><div class="small">Para corrigir ou solicitar exclusão de dados, procure o Administrador/Dono da academia. A exclusão deve respeitar registros que a academia precise manter por obrigação legal ou para resolver pendências.</div></div>
+    <div class="notice" style="margin-top:12px"><strong>Correção ou exclusão</strong><div class="small">Para corrigir dados, procure o Professor ou o Administrador/Dono. Para apagar a própria conta, o aluno usa “Excluir minha conta”, logo abaixo. A exclusão deve respeitar registros que a academia precise manter por obrigação legal ou para resolver pendências.</div></div>
     <div class="notice" style="margin-top:12px"><strong>Academia atual</strong><div class="small">${esc(settings.academyName||"Academia")} • ${esc(settings.unitName||"Unidade")} • ID ${esc(settings.academyId||currentAcademyIdV027())}</div></div>`;
   return
 }
@@ -4747,7 +4755,7 @@ async function applyAuthRole(){
 function authRoleLabel(u){return TonicaoAuth.ROLE_LABEL[u?.role]||"Usuário";}
 
 async function renderAll(){const authUser=await applyAuthRole();if(!authUser)return;await processInviteFromUrl();const settings=await getSettings();if(!(await renderAcademyAccessGate(authUser)))return;document.getElementById("roleSelect").value=settings.role;document.querySelector(".brand h1").textContent=`${settings.academyName||settings.academy||"Tonicão Team"} ${settings.unitName||settings.unit?"• "+(settings.unitName||settings.unit):""}`;
-document.getElementById("topSubtitle").textContent=`${authRoleLabel(authUser)} • v0.71`;if(settings.role==="professor")await renderProfessorHome();else await renderStudentHome();await renderCheckin();await renderStudents();await renderGraduation();await renderMore(currentMoreMode||"menu");updateGlobalBack();await TonicaoNotifications?.syncInbox?.({showDevice:true});if(settings.role==="professor")dispatchDeviceAlerts(false)}
+document.getElementById("topSubtitle").textContent=`${authRoleLabel(authUser)} • v0.75`;if(settings.role==="professor")await renderProfessorHome();else await renderStudentHome();await renderCheckin();await renderStudents();await renderGraduation();await renderMore(currentMoreMode||"menu");updateGlobalBack();await TonicaoNotifications?.syncInbox?.({showDevice:true});if(settings.role==="professor")dispatchDeviceAlerts(false)}
 document.getElementById("roleSelect").addEventListener("change",()=>{});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 (async()=>{await ensureSeed();await ensureProductionCleanV22();try{const _s=await getSettings();if(!_s.sanitizedV021){await DB.sanitizeAllStores();const s2=await getSettings();s2.sanitizedV021=true;await DB.rawPut("settings",s2)}}catch(e){console.warn("Limpeza v0.23",e)}await ensureDefaultV05Data();await ensurePilotHistoryV08();await ensurePilotTimelineV09();await ensureGraduationTracksV14();await ensureOfficialMaterialsV18();await ensureRoleHierarchyV16();await ensureV027Migrations();if(await renderAuthGate())await renderAll()})();
@@ -5389,7 +5397,7 @@ window.addEventListener("load",()=>setTimeout(async()=>{
       const home=document.getElementById("home");if(!home||home.querySelector("[data-v031]"))return r;
       const absent=(await absentList()).filter(x=>x.days===null||x.days>=7).length;
       const rd=await readiness(),ready=rd.filter(x=>x.ready).length;
-      const unlogged=(await getSessions()).filter(s=>s.date>=new Date(Date.now()-7*DAY).toISOString().slice(0,10)&&!s.lesson?.topic).length;
+      const unlogged=(await getSessions()).filter(s=>s.date>=localISODate(new Date(Date.now()-7*DAY))&&!s.lesson?.topic).length;
       const box=document.createElement("div");box.dataset.v031="1";
       box.innerHTML=card("🎯","Prontos para avaliar","Atingiram a referência de treinos",ready,"readyModalV031()",ready?"green":"")+
         card("😴","Alunos sumidos","Sem treinar há 7 dias ou mais",absent,"absentModalV031(7)",absent?"amber":"")+
@@ -5583,12 +5591,14 @@ window.addEventListener("load",()=>setTimeout(async()=>{
     /* v0.57: alunos com ficha e sem conta nenhuma — o "limbo" */
     const comConta=new Set(users.filter(u=>u.studentId).map(u=>u.studentId));
     const semAcesso=students.filter(s=>s.active!==false&&!comConta.has(s.id)&&s.phone);
-    const limbo=semAcesso.length?`<div class="section-title" style="margin-top:12px"><h2>⚠️ Sem acesso ao aplicativo</h2><span class="pill amber">${semAcesso.length}</span></div>
+    /* v0.72: a lista vem fechada, com a contagem à vista. Aberta, ela empurrava
+       a lista de alunos para o fim da tela quando muitos ainda não têm acesso. */
+    const limbo=semAcesso.length?`<details class="limbo-acesso" style="margin-top:12px"><summary style="cursor:pointer;list-style:none"><div class="section-title" style="margin:0"><h2>⚠️ Sem acesso ao aplicativo</h2><span class="pill amber">${semAcesso.length}</span></div><span class="small muted">Toque para ver quem ainda não entra no aplicativo</span></summary>
       <p class="small muted">Têm ficha e treinam normalmente, mas não conseguem entrar no aplicativo. Crie o acesso ou deixe assim, se eles não forem usar.</p>
       <div class="list">${semAcesso.slice(0,20).map(s=>`<div class="list-item" style="cursor:default"><div class="icon">🔓</div>
         <div class="meta" style="flex:1"><strong>${esc(s.name)}</strong><span class="small muted">${esc(s.email||"sem e-mail no cadastro")}</span></div>
         <button class="btn primary" onclick="newStudentAccountV035('${esc(s.id)}')">Criar acesso</button></div>`).join("")}</div>
-      ${semAcesso.length>20?`<p class="small muted">e mais ${semAcesso.length-20}…</p>`:""}`:"";
+      ${semAcesso.length>20?`<p class="small muted">e mais ${semAcesso.length-20}…</p>`:""}</details>`:"";
 
     const corpo=`<button class="btn primary full" style="margin:10px 0" onclick="newStudentAccountV035()">➕ Criar acesso com e-mail e senha</button>
       ${pending.length?`<div class="list">${pending.map(u=>`<div class="list-item" style="cursor:default"><div class="icon">⏳</div>
@@ -6106,7 +6116,7 @@ window.addEventListener("load",()=>setTimeout(async()=>{
       const g=document.createElement("div");
       g.id="instalarGate";g.className="auth-gate show";
       g.innerHTML=`<div class="auth-card">
-        <img src="./assets/logo-tonicao.jpg" alt="" class="auth-logo">
+        <img src="./assets/logo-tonicao-tela.jpg" alt="" class="auth-logo">
         <h2>📲 Instale o aplicativo</h2>
         <p class="small muted" style="text-align:center">Falta só isto para começar. Instalado, ele abre em tela cheia, carrega mais rápido e funciona sem internet no tatame.</p>
         ${android?`<button class="btn primary full" style="margin-top:14px" onclick="instalarAppV051()">Instalar agora</button>`:
@@ -6800,7 +6810,7 @@ window.addEventListener("load",()=>setTimeout(async()=>{
         ["Aluno sem Gmail? Use \"➕ Criar acesso com e-mail e senha\": você define a senha, confere pelo 👁 e manda pelo WhatsApp.",
          "A senha aparece uma vez só. Depois ninguém consegue vê-la, nem você — o servidor guarda só um cálculo embaralhado."],
         ["Em \"Aguardando confirmação\", toque em \"Confirmar cadastro\" ou \"Recusar\".",
-         "Só entra na academia quem você aprovou."],
+         "Só entra na academia quem você aprovou. Se o aluno criou a senha pelo link, confirmar já libera o acesso dele: aparece \"Cadastro confirmado e acesso liberado\"."],
         ["Toque no aluno para abrir a ficha: Foto, Graduação, Trilha/Faixa e Convite.",
          "A ficha é o histórico oficial do aluno: faixa, graus, treinos e pagamento."],
         ["Em \"Situação\", use \"Liberar\" ou \"Pendente\".",
@@ -7822,6 +7832,157 @@ window.addEventListener("load",()=>setTimeout(async()=>{
     }catch(e){console.warn("Demo",e);toast("Não foi possível abrir a apresentação: "+(e.message||e))}
   }
   window.addEventListener("load",()=>setTimeout(start,300));
+})();
+</script>
+<script>/* ===== account-delete.js ===== */
+/* v0.75 — Excluir minha conta.
+   A Play Store exige que todo app com cadastro deixe a pessoa apagar a própria
+   conta por dentro do app. Aqui o aluno (ou responsável):
+     1) confirma a senha (o Firebase só deixa apagar conta com login recente);
+     2) deixa um pedido em "deletionRequests" para o Professor/Dono apagar a
+        ficha e os dados pessoais que ficam com a academia;
+     3) apaga o vínculo com a academia (members) e a conta de login.
+   Professor e Dono não apagam a própria conta por aqui: isso é com o Dono no
+   console do Firebase, para a academia nunca ficar sem administrador. */
+(()=>{
+  "use strict";
+  const F=()=>window.TonicaoFirebase;
+  const escX=v=>String(v??"").replace(/[&<>"'`]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;","`":"&#96;"}[c]));
+  const limpo=(v,n)=>String(v??"").replace(/[<>"`]/g,"").slice(0,n);
+
+  async function quem(){
+    const me=await TonicaoAuth.currentUser().catch(()=>null);
+    const u=F()?.auth?.currentUser||null;
+    const provedores=(u?.providerData||[]).map(p=>p.providerId);
+    return {me,u,senha:provedores.includes("password"),google:provedores.includes("google.com")};
+  }
+
+  window.excluirContaV075=async function(){
+    const {me,u,senha,google}=await quem();
+    if(!F()?.configured||!u){toast("Entre na sua conta para pedir a exclusão.");return}
+    if(me&&me.role!=="aluno"){
+      showModal(`<h3>🗑️ Excluir conta</h3><p class="small muted">Contas de Professor e de Administrador/Dono não são apagadas por aqui, para a academia não ficar sem responsável. O Dono apaga pelo console do Firebase.</p><button class="btn secondary full" onclick="closeModal()">Fechar</button>`);
+      return;
+    }
+    showModal(`<h3>🗑️ Excluir minha conta</h3>
+      <p>Isto apaga a sua conta de acesso (<strong>${escX(u.email||"")}</strong>) e deixa um pedido para o Professor apagar a sua ficha e os seus dados pessoais em até 15 dias.</p>
+      <p class="small muted">A academia pode guardar o mínimo exigido por lei (por exemplo, registros de pagamento). Para voltar depois, é preciso fazer um cadastro novo.</p>
+      ${senha?`<div class="field"><label for="exclSenha">Sua senha</label><input id="exclSenha" type="password" autocomplete="current-password"></div>`:""}
+      ${!senha&&google?`<p class="small muted">Vamos pedir para você confirmar com o Google.</p>`:""}
+      <div class="field"><label for="exclConfirma">Para confirmar, digite EXCLUIR</label><input id="exclConfirma" autocomplete="off" autocapitalize="characters"></div>
+      <button class="btn danger full" id="exclBtn" onclick="confirmarExclusaoContaV075()">Excluir minha conta</button>
+      <button class="btn secondary full" style="margin-top:8px" onclick="closeModal()">Cancelar</button>`);
+  };
+
+  window.confirmarExclusaoContaV075=async function(){
+    const {me,u,senha,google}=await quem();
+    if(!u){toast("Entre na sua conta de novo.");return}
+    if(String(document.getElementById("exclConfirma")?.value||"").trim().toUpperCase()!=="EXCLUIR"){toast("Digite EXCLUIR para confirmar.");return}
+    if(!navigator.onLine){toast("Precisa de internet para excluir a conta.");return}
+    const btn=document.getElementById("exclBtn");if(btn){btn.disabled=true;btn.textContent="Excluindo…"}
+    const volta=()=>{if(btn){btn.disabled=false;btn.textContent="Excluir minha conta"}};
+    try{
+      if(senha){
+        const s=document.getElementById("exclSenha")?.value||"";
+        if(!s){toast("Digite sua senha.");volta();return}
+        await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,s));
+      }else if(google){
+        await u.reauthenticateWithPopup(new firebase.auth.GoogleAuthProvider());
+      }
+    }catch(e){
+      const c=e?.code||"";
+      toast(/wrong-password|invalid-credential|invalid-login/.test(c)?"Senha incorreta.":c==="auth/popup-blocked"?"O navegador bloqueou a janela do Google. Libere e tente de novo.":"Não deu para confirmar sua conta. Tente de novo.");
+      volta();return;
+    }
+    const acad=F().acad(),uid=u.uid;
+    try{
+      let membro={};
+      try{const d=await acad.collection("members").doc(uid).get();if(d.exists)membro=d.data()||{}}catch(e){}
+      await acad.collection("deletionRequests").doc(uid).set({
+        uid,name:limpo(membro.name||me?.name||"",120),email:limpo(u.email||"",200),
+        studentId:limpo(membro.studentId||me?.studentId||"",80),
+        dependentStudentIds:(Array.isArray(membro.dependentStudentIds)?membro.dependentStudentIds:[]).slice(0,20).map(x=>limpo(x,80)),
+        createdAt:new Date().toISOString(),status:"pending",...F().meta()
+      });
+      try{await acad.collection("members").doc(uid).delete()}catch(e){}
+      await u.delete();
+    }catch(e){
+      toast(e?.code==="auth/requires-recent-login"?"Por segurança, saia, entre de novo e repita.":"Não foi possível excluir agora. Tente de novo com internet.");
+      volta();return;
+    }
+    try{await logoutAuth({force:true})}catch(e){}
+    showModal(`<h3>✅ Conta excluída</h3><p>Sua conta de acesso foi apagada. O Professor recebeu o pedido para apagar sua ficha e seus dados pessoais em até 15 dias.</p><button class="btn primary full" onclick="closeModal()">OK</button>`);
+  };
+
+  /* ---------- lado do Professor/Dono: pedidos de exclusão ---------- */
+  async function pedidos(){
+    if(!F()?.configured||!F()?.auth?.currentUser||!navigator.onLine)return [];
+    try{const s=await F().acad().collection("deletionRequests").where("status","==","pending").get();return s.docs.map(d=>({id:d.id,...d.data()}))}catch(e){return []}
+  }
+  window.pedidosExclusaoV075=pedidos;
+
+  window.concluirExclusaoV075=async function(uid){
+    if(!confirm("Confirma que a ficha e os dados pessoais desta pessoa já foram apagados ou arquivados?"))return;
+    try{
+      await F().acad().collection("deletionRequests").doc(uid).update({status:"done",doneAt:new Date().toISOString(),doneBy:F().auth.currentUser.uid,...F().meta()});
+      toast("Pedido marcado como resolvido.");try{await renderAll()}catch(e){}
+    }catch(e){toast("Não foi possível marcar agora.")}
+  };
+
+  async function blocoPedidos(){
+    const me=await TonicaoAuth.currentUser().catch(()=>null);
+    if(!me||!["professor","admin"].includes(me.role))return "";
+    const lista=await pedidos();if(!lista.length)return "";
+    const fichas=await getStudents().catch(()=>[]),nome=id=>fichas.find(s=>s.id===id)?.name||"";
+    return `<div class="card" data-exclusao-v075="1" style="border-left:4px solid #dc2626;margin-top:12px"><h3>🗑️ Pedidos de exclusão de conta <span class="pill red">${lista.length}</span></h3>
+      <p class="small muted">A conta de acesso já foi apagada pelo próprio aluno. Falta apagar ou arquivar a ficha e os dados pessoais (até 15 dias).</p>
+      <div class="list">${lista.map(p=>`<div class="list-item" style="cursor:default"><div class="icon">🗑️</div>
+        <div class="meta" style="flex:1"><strong>${escX(p.name||p.email||"Sem nome")}</strong><span class="small muted">${escX(p.email||"")}${p.studentId?` • ficha: ${escX(nome(p.studentId)||p.studentId)}`:""}${(p.dependentStudentIds||[]).length?` • dependentes: ${escX((p.dependentStudentIds||[]).map(id=>nome(id)||id).join(", "))}`:""}</span></div>
+        <button class="btn secondary" onclick="concluirExclusaoV075('${escX(p.id)}')">Resolvido</button></div>`).join("")}</div></div>`;
+  }
+
+  const baseStudents=window.renderStudents;
+  if(typeof baseStudents==="function"){
+    window.renderStudents=async function(...a){
+      const r=await baseStudents.apply(this,a);
+      try{
+        const host=document.getElementById("students");
+        if(host&&!host.querySelector("[data-exclusao-v075]")){const html=await blocoPedidos();if(html)host.insertAdjacentHTML("afterbegin",html)}
+      }catch(e){}
+      return r;
+    };
+  }
+
+  /* ---------- caminho visível: Privacidade e dados + Minha conta ---------- */
+  const baseMore=window.renderMore;
+  window.renderMore=async function(mode="menu",...a){
+    const r=await baseMore.call(this,mode,...a);
+    if(mode==="privacy"){
+      try{
+        const me=await TonicaoAuth.currentUser().catch(()=>null);
+        const host=document.getElementById("more");
+        if(me&&me.role==="aluno"&&host&&!host.querySelector("[data-excluir-v075]")){
+          host.insertAdjacentHTML("beforeend",`<div class="card" data-excluir-v075="1" id="excluir-conta" style="margin-top:12px"><h3>🗑️ Excluir minha conta</h3><p class="small muted">Apaga sua conta de acesso agora e pede ao Professor que apague sua ficha e seus dados pessoais em até 15 dias.</p><button class="btn danger full" onclick="excluirContaV075()">Excluir minha conta</button></div>`);
+        }
+      }catch(e){}
+    }
+    return r;
+  };
+
+  const baseConta=window.accountMenu;
+  if(typeof baseConta==="function"){
+    window.accountMenu=async function(...a){
+      const r=await baseConta.apply(this,a);
+      try{
+        const me=await TonicaoAuth.currentUser();
+        const alvo=[...document.querySelectorAll("button")].find(b=>/Sair$/.test(b.textContent.trim())&&b.offsetParent);
+        if(me?.role==="aluno"&&alvo&&!document.querySelector("[data-excluir-menu-v075]")){
+          alvo.insertAdjacentHTML("afterend",`<button class="btn secondary full" data-excluir-menu-v075="1" style="margin-top:8px;color:#b91c1c" onclick="closeModal();goPage('more');renderMore('privacy').then(()=>document.getElementById('excluir-conta')?.scrollIntoView({behavior:'smooth'}))">🗑️ Excluir minha conta</button>`);
+        }
+      }catch(e){}
+      return r;
+    };
+  }
 })();
 </script>
 </body>

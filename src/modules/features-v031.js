@@ -154,7 +154,7 @@
       const home=document.getElementById("home");if(!home||home.querySelector("[data-v031]"))return r;
       const absent=(await absentList()).filter(x=>x.days===null||x.days>=7).length;
       const rd=await readiness(),ready=rd.filter(x=>x.ready).length;
-      const unlogged=(await getSessions()).filter(s=>s.date>=new Date(Date.now()-7*DAY).toISOString().slice(0,10)&&!s.lesson?.topic).length;
+      const unlogged=(await getSessions()).filter(s=>s.date>=localISODate(new Date(Date.now()-7*DAY))&&!s.lesson?.topic).length;
       const box=document.createElement("div");box.dataset.v031="1";
       box.innerHTML=card("🎯","Prontos para avaliar","Atingiram a referência de treinos",ready,"readyModalV031()",ready?"green":"")+
         card("😴","Alunos sumidos","Sem treinar há 7 dias ou mais",absent,"absentModalV031(7)",absent?"amber":"")+

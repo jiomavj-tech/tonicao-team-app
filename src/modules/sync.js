@@ -100,7 +100,7 @@ async function exportDatabasePackage(scope="full", studentId=null){
 }
 async function downloadBackup(){
   const payload=await exportDatabasePackage("full");
-  const date=new Date().toISOString().slice(0,10);
+  const date=localISODate();
   downloadBlob(`tonicao-backup-${date}.json`,new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}));
 }
 async function downloadStudentSync(studentId){
