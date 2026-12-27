@@ -58,7 +58,8 @@ Não, o app não tem anúncios.
 - Coleta dados? Sim.
 - Compartilha com terceiros? Não (o Firebase é prestador de serviço, não conta como compartilhamento).
 - Dados criptografados em trânsito? Sim.
-- O usuário pode pedir para apagar? Sim (pelo professor ou pelo e-mail da política).
+- O usuário pode pedir para apagar? Sim: no app (Mais → Privacidade e dados → Excluir minha conta) e pela web.
+- Link para pedir a exclusão (campo obrigatório): https://jiomavj-tech.github.io/tonicao-team-app/privacidade.html#excluir-conta
 - Tipos coletados, todos "obrigatórios para o funcionamento" e "não usados para publicidade":
   - Informações pessoais: nome, e-mail, telefone, data de nascimento
   - Fotos
