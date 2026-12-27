@@ -127,6 +127,7 @@ function fmtDate(iso){if(!iso)return"";return new Date(iso+"T12:00:00").toLocale
 async function guard(perm){try{await TonicaoAuth.requirePerm(perm);return true}catch(e){toast(e.message||"Sem permissão.");return false}}
 async function guardRoles(roles){const u=await TonicaoAuth.currentUser();if(u&&roles.includes(u.role))return true;toast("Sem permissão para esta ação.");return false}
 function esc(v){return String(v??"").replace(/[&<>"'`]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;","`":"&#96;"}[c]))}
+function grausTxt(n){n=Number(n)||0;return n===1?"1 grau":n+" graus"}
 function drawSessionQR(session){
   const box=document.getElementById("sessionQr");if(!box||!session)return;
   box.innerHTML="";
@@ -380,10 +381,17 @@ function phoneForWhatsApp(phone){
   if((d.length===10||d.length===11)&&!d.startsWith("55"))d="55"+d;
   return d
 }
+/* v0.79: link de pasta sempre termina em "/". Sem a barra, o GitHub Pages
+   responde com um redirecionamento antes de abrir o app (mais lento no 3G) e o
+   link do convite fica diferente do endereço do app instalado. */
+function comBarraV079(u){
+  try{const x=new URL(u,location.href);x.search="";x.hash="";if(!x.pathname.endsWith("/")&&!/\.[a-z0-9]{2,5}$/i.test(x.pathname))x.pathname+="/";return x.href}
+  catch(e){return u}
+}
 async function getPublicAppUrl(){
   const s=await getSettings();
-  if(s.publicAppUrl)return s.publicAppUrl.replace(/\/+$/,"");
-  if(location.protocol==="http:"||location.protocol==="https:")return location.href.split("?")[0].split("#")[0];
+  if(s.publicAppUrl)return comBarraV079(s.publicAppUrl);
+  if(location.protocol==="http:"||location.protocol==="https:")return comBarraV079(location.href.split("?")[0].split("#")[0]);
   return ""
 }
 async function buildInviteShareData(student){
@@ -946,7 +954,7 @@ async function renderProfessorHome(){
 
     <div class="section-title"><h2>🏆 Destaques anuais</h2><button class="btn secondary" onclick="goPage('more');renderMore('ranking')">Ranking completo</button></div>
     <div class="list">${top.map((s,i)=>`
-      <div class="list-item rank"><div class="pos">${i+1}º</div><div><strong>${esc(s.name)}</strong><span class="small muted">${s.belt} • ${s.stripes||0} grau(s)</span></div><strong>${s.points||0} pts</strong></div>
+      <div class="list-item rank"><div class="pos">${i+1}º</div><div><strong>${esc(s.name)}</strong><span class="small muted">${s.belt} • ${grausTxt(s.stripes||0)}</span></div><strong>${s.points||0} pts</strong></div>
     `).join("")}</div>
   `;
 }
@@ -955,7 +963,7 @@ async function renderStudentHome(){
   const s=await getCurrentStudent();
   if(!s){document.getElementById("home").innerHTML=`<div class="card"><h3>Nenhum aluno vinculado</h3><p class="muted">Peça ao Administrador para vincular esta conta à ficha correta.</p></div>`;return}
   const settings=await getSettings(),progress=Math.min(100,Math.round(((s.classesInBelt||0)/(s.targetClasses||1))*100));
-  document.getElementById("home").innerHTML=`<div class="hero"><div class="hero-row">${studentAvatar(s)}<div><h2>${esc(s.name)}</h2><p>${settings.academyName||"Tonicão Team"} • ${settings.unitName||"Sul da Ilha"}</p></div></div><div class="belt">${s.belt} • ${s.stripes} grau(s) • ${TRACK_LABEL[s.graduationTrack||"adulto"]}</div></div>
+  document.getElementById("home").innerHTML=`<div class="hero"><div class="hero-row">${studentAvatar(s)}<div><h2>${esc(s.name)}</h2><p>${settings.academyName||"Tonicão Team"} • ${settings.unitName||"Sul da Ilha"}</p></div></div><div class="belt">${s.belt} • ${grausTxt(s.stripes)} • ${TRACK_LABEL[s.graduationTrack||"adulto"]}</div></div>
   <div class="grid"><div class="card"><div class="muted small">Treinos na faixa</div><div class="kpi">${s.classesInBelt||0}</div></div><div class="card"><div class="muted small">Sequência</div><div class="kpi">🔥 ${s.streak||0}</div></div><div class="card"><div class="muted small">Pontos</div><div class="kpi">${s.points||0}</div></div><div class="card"><div class="muted small">Progresso</div><div class="kpi">${progress}%</div></div></div>
   <div class="card"><h3>Referência para avaliação</h3><div class="progress"><span style="width:${progress}%"></span></div><p class="small muted">Presença e tempo são referências. A graduação é sempre decisão do professor.</p></div>`
 }
@@ -967,7 +975,7 @@ async function renderCheckin(){
   }
   const att=await getAttendance();
   document.getElementById("checkin").innerHTML=`<div class="section-title"><h2>Check-in do treino</h2><span class="pill green">${att.filter(a=>a.date===todayISO()&&a.status==="approved").length} presente(s)</span></div>${session?`<div class="card session-card"><div class="small muted">AULA ABERTA</div><h3>${session.title}</h3><div id="sessionQr" class="qr-host"></div><div class="session-code">${session.code}</div><p class="small muted">O aluno pode ler este QR com o próprio celular ou digitar o código.</p><div class="actions"><button class="btn danger" onclick="closeClassSession('${session.id}')">Encerrar</button><button class="btn secondary" onclick="copySessionCode('${session.code}')">Copiar código</button></div></div>`:`<details class="card"><summary style="cursor:pointer;font-weight:700">➕ Aula avulsa</summary><p class="small muted" style="margin-top:8px">Só para treino fora da grade (aberto, seminário, reposição). As turmas do dia se abrem em <strong>Abrir aula</strong>, lá em cima.</p><div class="field"><label>Nome da aula</label><input id="classTitle" value="Treino avulso ${new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}"></div><div class="field"><label>Validade</label><select id="classDuration"><option value="60">1 hora</option><option value="90" selected>1h30</option><option value="120">2 horas</option></select></div><button class="btn primary full" onclick="openClassSession()">Abrir aula avulsa e gerar QR</button></details>`}
-  <div class="section-title"><h2>Presença manual</h2></div><div class="list">${students.map(s=>`<div class="list-item student-row">${studentAvatar(s)}<div class="meta"><strong>${esc(s.name)}</strong><span class="small muted">${s.belt} • ${s.stripes} grau(s) • ${TRACK_LABEL[s.graduationTrack||"adulto"]}</span></div><button class="btn primary" onclick="profCheckin('${s.id}')">Presente</button></div>`).join("")}</div>`;
+  <div class="section-title"><h2>Presença manual</h2></div><div class="list">${students.map(s=>`<div class="list-item student-row">${studentAvatar(s)}<div class="meta"><strong>${esc(s.name)}</strong><span class="small muted">${s.belt} • ${grausTxt(s.stripes)} • ${TRACK_LABEL[s.graduationTrack||"adulto"]}</span></div><button class="btn primary" onclick="profCheckin('${s.id}')">Presente</button></div>`).join("")}</div>`;
   if(session)setTimeout(()=>drawSessionQR(session),0);
 }
 async function openClassSession(){if(!(await guard("attendance")))return;const title=document.getElementById("classTitle")?.value?.trim()||"Treino de Jiu-Jitsu",duration=+(document.getElementById("classDuration")?.value||90),now=new Date(),exp=new Date(now.getTime()+duration*60000),cur=activeSession(await getSessions());if(cur)await closeClassSession(cur.id,true);await DB.put("classSessions",{id:uid("cls"),title,code:sixDigitCode(),date:todayISO(),startTime:now.toTimeString().slice(0,5),createdAt:now.toISOString(),expiresAt:exp.toISOString(),status:"open"});toast("Aula aberta e QR gerado.");renderAll()}
@@ -1032,7 +1040,7 @@ async function renderStudents(){
 
     ${ready.length?`<div class="section-title"><h2>✓ Aguardando confirmação</h2><span class="pill amber">${ready.length}</span></div>
     <div class="list">${ready.filter(r=>safeId(r.id)).map(r=>`<div class="card request-card ready-approval">
-      <div class="request-head"><div><strong>${esc(r.name)}</strong><div class="small muted">${esc(r.phone||"")}${r.birth?` • ${fmtDate(r.birth)}`:""} • ${TRACK_LABEL[r.graduationTrack]||"Adulto"} • ${esc(r.belt||"Branca")} ${Number(r.stripes)||0} grau(s)</div></div><span class="pill green">Aluno concluiu</span></div>
+      <div class="request-head"><div><strong>${esc(r.name)}</strong><div class="small muted">${esc(r.phone||"")}${r.birth?` • ${fmtDate(r.birth)}`:""} • ${TRACK_LABEL[r.graduationTrack]||"Adulto"} • ${esc(r.belt||"Branca")} ${grausTxt(Number(r.stripes)||0)}</div></div><span class="pill green">Aluno concluiu</span></div>
       ${r.email?`<div class="small">E-mail: ${esc(r.email)}</div>`:""}${r.guardianName?`<div class="small">Responsável: ${esc(r.guardianName)} • ${esc(r.guardianPhone||"")}</div>`:""}${r.emergencyName?`<div class="small">Emergência: ${esc(r.emergencyName)} • ${esc(r.emergencyPhone||"")}</div>`:""}${r.note?`<p class="small">${esc(r.note)}</p>`:""}
       ${professor?`<button class="btn green full" onclick="approveRegistrationRequest('${safeId(r.id)}')">✓ Confirmar cadastro</button><button class="btn secondary full" style="margin-top:8px" onclick="rejectRegistrationRequest('${safeId(r.id)}')">Recusar</button>`:`<div class="small muted">Somente o Professor confirma.</div>`}
     </div>`).join("")}</div>`:""}
@@ -1041,9 +1049,9 @@ async function renderStudents(){
     <div class="list">${invited.filter(r=>safeId(r.id)).map(r=>`<div class="list-item"><div class="icon">📲</div><div style="flex:1"><strong>${esc(r.name)}</strong><div class="small muted">${esc(r.phone||"")} • aguardando o aluno completar</div></div>${professor?`<button class="mini-btn" onclick="shareRegistrationInvite('${safeId(r.id)}')">Reenviar</button><button class="mini-btn" title="Excluir convite" onclick="cancelInviteV033('${safeId(r.id)}')">🗑️</button>`:""}</div>`).join("")}</div>`:""}
 
     <div class="section-title"><h2>Alunos ativos</h2><span class="pill">${students.length}</span></div>
-    <div class="list">${students.map(s=>`<div class="list-item student-row" onclick="studentDetails('${safeId(s.id)}')">${studentAvatar(s)}<div class="meta"><strong>${esc(s.name)}</strong><span class="small muted">${esc(s.belt)} • ${Number(s.stripes)||0} grau(s) • ${esc(s.phone||"sem telefone")} • ${esc(s.payment)}</span></div><span>›</span></div>`).join("")}</div>`
+    <div class="list">${students.map(s=>`<div class="list-item student-row" onclick="studentDetails('${safeId(s.id)}')">${studentAvatar(s)}<div class="meta"><strong>${esc(s.name)}</strong><span class="small muted">${esc(s.belt)} • ${grausTxt(Number(s.stripes)||0)} • ${esc(s.phone||"sem telefone")} • ${esc(s.payment)}</span></div><span>›</span></div>`).join("")}</div>`
 }
-function studentCard(s,compact=false){return `<div class="card"><div class="student-row">${studentAvatar(s)}<div class="meta"><strong>${esc(s.name)}</strong><span class="small muted">${s.belt} • ${s.stripes} grau(s)</span></div></div><div class="grid" style="margin-top:14px"><div><span class="small muted">Nascimento</span><strong>${fmtDate(s.birth)}</strong></div><div><span class="small muted">Telefone</span><strong>${s.phone||"-"}</strong></div><div><span class="small muted">Vencimento</span><strong>Dia ${s.dueDay||"-"}</strong></div>${s.email?`<div class="wide"><span class="small muted">E-mail de acesso</span><strong>${esc(s.email)}</strong></div>`:`<div class="wide"><span class="small muted">E-mail de acesso</span><strong class="muted">não informado</strong></div>`}</div>${compact?"":`<div class="actions"><button class="btn secondary" onclick="photoModal('${s.id}')">📷 Foto</button><button class="btn secondary" onclick="gradingAction('${s.id}')">🥋 Graduação</button><button class="btn secondary" onclick="editStudentTrackModal('${s.id}')">🎯 Trilha/Faixa</button><button class="btn secondary" onclick="quickInvite('${s.id}')">🔗 Convite</button></div>`}</div>`}
+function studentCard(s,compact=false){return `<div class="card"><div class="student-row">${studentAvatar(s)}<div class="meta"><strong>${esc(s.name)}</strong><span class="small muted">${s.belt} • ${grausTxt(s.stripes)}</span></div></div><div class="grid" style="margin-top:14px"><div><span class="small muted">Nascimento</span><strong>${fmtDate(s.birth)}</strong></div><div><span class="small muted">Telefone</span><strong>${s.phone||"-"}</strong></div><div><span class="small muted">Vencimento</span><strong>Dia ${s.dueDay||"-"}</strong></div>${s.email?`<div class="wide"><span class="small muted">E-mail de acesso</span><strong>${esc(s.email)}</strong></div>`:`<div class="wide"><span class="small muted">E-mail de acesso</span><strong class="muted">não informado</strong></div>`}</div>${compact?"":`<div class="actions"><button class="btn secondary" onclick="photoModal('${s.id}')">📷 Foto</button><button class="btn secondary" onclick="gradingAction('${s.id}')">🥋 Graduação</button><button class="btn secondary" onclick="editStudentTrackModal('${s.id}')">🎯 Trilha/Faixa</button><button class="btn secondary" onclick="quickInvite('${s.id}')">🔗 Convite</button></div>`}</div>`}
 function newStudentModal(){
   showModal(`<h3>✍️ Cadastrar aluno</h3>
     <p class="small muted">Com telefone, o aluno recebe o link e completa o cadastro sozinho. Sem telefone, a ficha é criada do mesmo jeito e você cuida de tudo por aqui.</p>
@@ -1308,7 +1316,7 @@ async function saveGraduation(studentId,assignmentId=""){await TonicaoAuth.requi
     if(a){a.status="graduado";a.completedAt=date;a.gradingHistoryId=historyId;await DB.put("gradingAssignments",a);}
   }
   // Graduação não gera pontos automáticos: a tabela da academia não prevê este bônus.
-  closeModal();await TonicaoAuth.audit("grading.complete","Graduação registrada",studentId,{belt:s.belt,stripes:s.stripes});await createTargetedNotification("graduated","Graduação registrada",`Parabéns! Sua graduação foi registrada: ${s.belt} • ${s.stripes} grau(s).`,{targetStudentId:studentId,refId:historyId});toast("Graduação registrada no histórico.");renderAll();
+  closeModal();await TonicaoAuth.audit("grading.complete","Graduação registrada",studentId,{belt:s.belt,stripes:s.stripes});await createTargetedNotification("graduated","Graduação registrada",`Parabéns! Sua graduação foi registrada: ${s.belt} • ${grausTxt(s.stripes)}.`,{targetStudentId:studentId,refId:historyId});toast("Graduação registrada no histórico.");renderAll();
 }
 
 async function renderGraduation(){
@@ -1324,7 +1332,7 @@ async function deferGrading(studentId){
   await TonicaoAuth.requirePerm("manage_graduation");
   const s=await DB.getOne("students",studentId);if(!s)return;
   const cur=(await DB.getAll("gradingReminders")).find(r=>r.studentId===studentId&&r.status==="active");
-  showModal(`<h3>Reavaliar depois</h3><p class="small muted">${esc(s.name)} • ${esc(s.belt)} • ${Number(s.stripes||0)} grau(s)</p>
+  showModal(`<h3>Reavaliar depois</h3><p class="small muted">${esc(s.name)} • ${esc(s.belt)} • ${grausTxt(Number(s.stripes||0))}</p>
     <div class="field"><label>Lembrar por</label><select id="dgMode" onchange="document.getElementById('dgClassesWrap').style.display=this.value==='classes'?'':'none';document.getElementById('dgDateWrap').style.display=this.value==='date'?'':'none'">
       <option value="classes" ${cur?.mode!=="date"?"selected":""}>Quantidade de aulas</option><option value="date" ${cur?.mode==="date"?"selected":""}>Data</option></select></div>
     <div class="field" id="dgClassesWrap" style="${cur?.mode==="date"?"display:none":""}"><label>Reavaliar após quantas aulas?</label><input id="dgClasses" type="number" min="1" value="${cur?.mode==="classes"?Math.max(1,Number(cur.remaining||1)):10}"></div>
@@ -1349,10 +1357,10 @@ async function releaseExam(studentId){
 }
 
 async function renderStudentGraduationHistory(studentId){
-  const host=document.getElementById("studentGradHistory");if(!host)return;const hist=await getGraduationHistoryFor(studentId);host.innerHTML=hist.length?hist.map(h=>`<div class="history-line"><div class="card"><strong>${h.type==="faixa"?"Troca de faixa":"Novo grau"} — ${h.toBelt} ${h.toStripes||0} grau(s)</strong><p class="small muted">${fmtDate(h.date)}${h.professor?` • ${h.professor}`:""}</p>${h.note?`<p class="small">${h.note}</p>`:""}<button class="btn secondary" onclick="printGraduationCertificate('${h.id}')">🖨️ Certificado / registro</button></div></div>`).join(""):`<div class="card"><p class="muted">Nenhuma graduação registrada no histórico ainda.</p></div>`
+  const host=document.getElementById("studentGradHistory");if(!host)return;const hist=await getGraduationHistoryFor(studentId);host.innerHTML=hist.length?hist.map(h=>`<div class="history-line"><div class="card"><strong>${h.type==="faixa"?"Troca de faixa":"Novo grau"} — ${h.toBelt} ${grausTxt(h.toStripes||0)}</strong><p class="small muted">${fmtDate(h.date)}${h.professor?` • ${h.professor}`:""}</p>${h.note?`<p class="small">${h.note}</p>`:""}<button class="btn secondary" onclick="printGraduationCertificate('${h.id}')">🖨️ Certificado / registro</button></div></div>`).join(""):`<div class="card"><p class="muted">Nenhuma graduação registrada no histórico ainda.</p></div>`
 }
 async function printGraduationCertificate(historyId){
-  const h=await DB.getOne("gradingHistory",historyId),s=await DB.getOne("students",h.studentId),settings=await getSettings(),w=window.open("","_blank");if(!w){toast("Permita a abertura da janela para imprimir.");return}const logo=settings.logoDataUrl||"./assets/logo-tonicao.jpg";w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Registro de Graduação</title><style>body{font-family:Arial,sans-serif;padding:48px;text-align:center;color:#111}.box{max-width:760px;margin:auto;border:3px solid #111;padding:48px;border-radius:18px}img{max-width:120px;max-height:120px}h1{font-size:34px}.belt{font-size:28px;font-weight:800;margin:22px}.small{color:#555}@media print{button{display:none}}</style></head><body><div class="box"><img src="${logo}"><h1>Registro de Graduação</h1><p>${settings.academyName||"Academia de Jiu-Jitsu"} • ${settings.unitName||"Unidade"}</p><p>Certificamos o registro de graduação de</p><h2>${esc(s.name)}</h2><div class="belt">${h.toBelt} • ${h.toStripes||0} grau(s)</div><p>Data: ${fmtDate(h.date)}</p>${h.professor?`<p>Professor responsável: ${h.professor}</p>`:""}${h.note?`<p class="small">${h.note}</p>`:""}<br><button onclick="window.print()">Imprimir</button></div></body></html>`);w.document.close()
+  const h=await DB.getOne("gradingHistory",historyId),s=await DB.getOne("students",h.studentId),settings=await getSettings(),w=window.open("","_blank");if(!w){toast("Permita a abertura da janela para imprimir.");return}const logo=settings.logoDataUrl||"./assets/logo-tonicao.jpg";w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Registro de Graduação</title><style>body{font-family:Arial,sans-serif;padding:48px;text-align:center;color:#111}.box{max-width:760px;margin:auto;border:3px solid #111;padding:48px;border-radius:18px}img{max-width:120px;max-height:120px}h1{font-size:34px}.belt{font-size:28px;font-weight:800;margin:22px}.small{color:#555}@media print{button{display:none}}</style></head><body><div class="box"><img src="${logo}"><h1>Registro de Graduação</h1><p>${settings.academyName||"Academia de Jiu-Jitsu"} • ${settings.unitName||"Unidade"}</p><p>Certificamos o registro de graduação de</p><h2>${esc(s.name)}</h2><div class="belt">${h.toBelt} • ${grausTxt(h.toStripes||0)}</div><p>Data: ${fmtDate(h.date)}</p>${h.professor?`<p>Professor responsável: ${h.professor}</p>`:""}${h.note?`<p class="small">${h.note}</p>`:""}<br><button onclick="window.print()">Imprimir</button></div></body></html>`);w.document.close()
 }
 
 async function renderStudentGraduationPrep(studentId){
@@ -2055,13 +2063,13 @@ async function importSyncFile(mode="merge"){
   if(!file){toast("Escolha um arquivo JSON.");return}
   try{
     const result=await TonicaoSync.importDatabasePackage(file,mode);
-    toast(`Importação concluída (${result.scope||"dados"}).`);
+    toast(`Importação concluída (${result.scope||"dados"}).${result.mantidos?` ${result.mantidos} registro(s) já estavam mais novos e foram mantidos.`:""}`);
     await renderAll();goPage("home");
   }catch(e){toast(e.message||"Falha ao importar.")}
 }
 function confirmReplaceImport(){
-  showModal(`<h3>Substituir dados locais?</h3><p>Esta opção apaga os dados deste aparelho antes da importação.</p>
-    <div class="notice payment"><strong>Atenção</strong><div class="small">Use apenas com um backup válido.</div></div>
+  showModal(`<h3>Substituir pelos dados do backup?</h3><p>Esta opção apaga os dados deste aparelho e coloca os do arquivo no lugar.</p>
+    <div class="notice payment"><strong>Atenção</strong><div class="small">Com a sincronização ligada, o que estiver no backup volta a valer para todos os aparelhos da academia. Pontos, graduações e pagamentos lançados depois do backup voltam ao que estava no arquivo. Para só recuperar o que falta, use "Mesclar dados".</div></div>
     <button class="btn danger full" onclick="closeModal();importSyncFile('replace')">Sim, substituir</button>
     <button class="btn secondary full" style="margin-top:8px" onclick="closeModal()">Cancelar</button>`);
 }
@@ -2620,7 +2628,7 @@ async function newRemoteUserModal(){
 }
 function toggleRemoteStudentField(){const role=document.getElementById("ruRole")?.value;const wrap=document.getElementById("ruStudentWrap");if(wrap)wrap.style.display=role==="aluno"?"block":"none";}
 async function saveNewRemoteUser(){try{const role=document.getElementById("ruRole").value;const studentId=document.getElementById("ruStudent")?.value||"";if(role==="aluno"&&!studentId)throw new Error("Selecione a ficha do aluno.");await TonicaoRemoteAuth.createRemoteUser({name:document.getElementById("ruName").value.trim(),username:document.getElementById("ruUsername").value.trim(),password:document.getElementById("ruPassword").value,role,studentId});closeModal();toast("Usuário remoto criado.");renderRemoteGoogleUsers();}catch(e){toast(e.message||"Falha ao criar usuário remoto.");}}
-async function editRemoteUserModal(id){const users=window.__REMOTE_USERS_CACHE__||[];const u=users.find(x=>x.id===id);if(!u)return;const students=await getStudents();showModal(`<h3>Editar usuário remoto</h3><div class="field"><label>Nome</label><input id="reuName" value="${u.name||""}"></div><div class="field"><label>Perfil</label><select id="reuRole" onchange="toggleEditRemoteStudent()">${["admin","professor","aluno"].map(r=>`<option value="${r}" ${u.role===r?"selected":""}>${r}</option>`).join("")}</select></div><div class="field" id="reuStudentWrap" style="${u.role==="aluno"?"":"display:none"}"><label>Ficha do aluno</label><select id="reuStudent"><option value="">Selecione</option>${students.map(s=>`<option value="${s.id}" ${u.studentId===s.id?"selected":""}>${esc(s.name)}</option>`).join("")}</select></div><button class="btn primary full" onclick="saveEditRemoteUser('${id}')">Salvar alterações</button>`);}
+async function editRemoteUserModal(id){const users=window.__REMOTE_USERS_CACHE__||[];const u=users.find(x=>x.id===id);if(!u)return;const students=await getStudents();showModal(`<h3>Editar usuário remoto</h3><div class="field"><label>Nome</label><input id="reuName" value="${esc(u.name||"")}"></div><div class="field"><label>Perfil</label><select id="reuRole" onchange="toggleEditRemoteStudent()">${["admin","professor","aluno"].map(r=>`<option value="${r}" ${u.role===r?"selected":""}>${r}</option>`).join("")}</select></div><div class="field" id="reuStudentWrap" style="${u.role==="aluno"?"":"display:none"}"><label>Ficha do aluno</label><select id="reuStudent"><option value="">Selecione</option>${students.map(s=>`<option value="${s.id}" ${u.studentId===s.id?"selected":""}>${esc(s.name)}</option>`).join("")}</select></div><button class="btn primary full" onclick="saveEditRemoteUser('${id}')">Salvar alterações</button>`);}
 function toggleEditRemoteStudent(){const role=document.getElementById("reuRole")?.value;const wrap=document.getElementById("reuStudentWrap");if(wrap)wrap.style.display=role==="aluno"?"block":"none";}
 async function saveEditRemoteUser(id){try{const role=document.getElementById("reuRole").value;const studentId=document.getElementById("reuStudent")?.value||"";if(role==="aluno"&&!studentId)throw new Error("Selecione a ficha do aluno.");await TonicaoRemoteAuth.updateRemoteUser({userId:id,role,studentId,active:true,name:document.getElementById("reuName").value.trim()});closeModal();toast("Usuário remoto atualizado.");renderRemoteGoogleUsers();}catch(e){toast(e.message||"Falha ao atualizar.");}}
 async function toggleRemoteUser(id,active){try{const u=(window.__REMOTE_USERS_CACHE__||[]).find(x=>x.id===id);if(!u)return;await TonicaoRemoteAuth.updateRemoteUser({userId:id,role:u.role,studentId:u.studentId||"",active,name:u.name||""});toast(active?"Usuário remoto ativado.":"Usuário remoto desativado.");renderRemoteGoogleUsers();}catch(e){toast(e.message||"Falha ao alterar status.");}}
@@ -2940,7 +2948,7 @@ async function applyAuthRole(){
 function authRoleLabel(u){return TonicaoAuth.ROLE_LABEL[u?.role]||"Usuário";}
 
 async function renderAll(){const authUser=await applyAuthRole();if(!authUser)return;await processInviteFromUrl();const settings=await getSettings();if(!(await renderAcademyAccessGate(authUser)))return;document.getElementById("roleSelect").value=settings.role;document.querySelector(".brand h1").textContent=`${settings.academyName||settings.academy||"Tonicão Team"} ${settings.unitName||settings.unit?"• "+(settings.unitName||settings.unit):""}`;
-document.getElementById("topSubtitle").textContent=`${authRoleLabel(authUser)} • v0.75`;if(settings.role==="professor")await renderProfessorHome();else await renderStudentHome();await renderCheckin();await renderStudents();await renderGraduation();await renderMore(currentMoreMode||"menu");updateGlobalBack();await TonicaoNotifications?.syncInbox?.({showDevice:true});if(settings.role==="professor")dispatchDeviceAlerts(false)}
+document.getElementById("topSubtitle").textContent=`${authRoleLabel(authUser)} • v0.86`;if(settings.role==="professor")await renderProfessorHome();else await renderStudentHome();await renderCheckin();await renderStudents();await renderGraduation();await renderMore(currentMoreMode||"menu");updateGlobalBack();await TonicaoNotifications?.syncInbox?.({showDevice:true});if(settings.role==="professor")dispatchDeviceAlerts(false)}
 document.getElementById("roleSelect").addEventListener("change",()=>{});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 (async()=>{await ensureSeed();await ensureProductionCleanV22();try{const _s=await getSettings();if(!_s.sanitizedV021){await DB.sanitizeAllStores();const s2=await getSettings();s2.sanitizedV021=true;await DB.rawPut("settings",s2)}}catch(e){console.warn("Limpeza v0.23",e)}await ensureDefaultV05Data();await ensurePilotHistoryV08();await ensurePilotTimelineV09();await ensureGraduationTracksV14();await ensureOfficialMaterialsV18();await ensureRoleHierarchyV16();await ensureV027Migrations();if(await renderAuthGate())await renderAll()})();
@@ -3369,7 +3377,7 @@ window.addEventListener("load",()=>setTimeout(async()=>{
     let rows="";
     for(let i=0;i<7;i++){
       const iso=isoOf(dateOffset(i)),wd=weekdayOf(iso);
-      const day=sch.filter(s=>(s.days||[]).includes(wd)).filter(s=>i>0||endTime(s.start,s.duration)>=nowHM);
+      const day=sch.filter(s=>(s.days||[]).includes(wd)).filter(s=>{if(i>0)return true;const fim=endTime(s.start,s.duration);return fim<String(s.start)||fim>=nowHM});  // v0.81: turma que passa da meia-noite (ex.: 23:30–01:00) não some do dia
       if(!day.length)continue;
       rows+=`<div class="small muted" style="margin:10px 2px 4px;font-weight:700">${esc(dayLabel(iso))}</div>`+day.map(s=>{
         const b=bk.find(x=>x.scheduleId===s.id&&x.date===iso);const st=b?STATUS[b.status]:null;

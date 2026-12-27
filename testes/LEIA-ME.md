@@ -5,8 +5,8 @@ Tudo roda no simulador do Firebase (emulador), no computador ou no GitHub.
 
 ## 1. Regras do banco (automático no GitHub)
 Toda vez que o `regras-firestore.txt` muda, a automação **Publicar regras do Firestore**
-roda primeiro `testes/regras/testar.mjs` (26 casos: cadastro, convite, família, foto,
-primeiro login). Se algum caso falhar, as regras **não** são publicadas.
+roda primeiro `testes/regras/testar.mjs` (35 casos: cadastro, convite, família, foto,
+primeiro login, exclusão de conta). Se algum caso falhar, as regras **não** são publicadas.
 
 No computador (precisa de Node 20+ e Java 11+):
 ```
@@ -18,8 +18,9 @@ npm run regras
 ## 2. Telas no navegador (no computador)
 Simula professor, dono e aluno usando o app de verdade contra o simulador:
 autocadastro → aprovação → login do aluno, convite do professor, check-in com e sem
-internet, graduação, família/dependentes, foto do aluno e uma varredura de todas as
-telas em celular pequeno (erro de JavaScript, rolagem lateral, botão sem nome).
+internet, graduação, família/dependentes, foto do aluno, excluir a conta, esqueci a
+senha, sugestão de ficha ao liberar conta, app abrindo sem internet e uma varredura de
+todas as telas em celular pequeno (erro de JavaScript, rolagem lateral, botão sem nome).
 
 ```
 cd testes && npm install && npm install playwright && npx playwright install chromium

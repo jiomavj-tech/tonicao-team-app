@@ -2,7 +2,7 @@
 # Roda os testes de tela no navegador contra o simulador (veja LEIA-ME.md). Sai com erro se algo falhar.
 cd "$(dirname "$0")/navegador" && mkdir -p shots
 falhou=0
-for c in cenario2 cenario5 cenario5b cenario6 cenario3 cenario4 cenario7 cenario8 cenario9 cenario10; do
+for c in cenario2 cenario5 cenario5b cenario6 cenario3 cenario4 cenario7 cenario8 cenario9 cenario10 cenario11 cenario12 cenario13 cenario14 cenario15 cenario16 cenario17 cenario18 cenario19 cenario20 cenario21; do
   out=$(timeout 240 node $c.mjs 2>&1); echo "$out" | grep -E "^(OK|FALHA)" | cut -c1-140
   echo "$out" | grep -q "^FALHA" && falhou=1
   echo "$out" | grep -q -E "^(OK|FALHA)" || { echo "SEM RESULTADO: $c"; echo "$out" | tail -3; falhou=1; }

@@ -116,6 +116,22 @@
     };
   }
 
+  /* Aviso no Início do Professor/Dono, para o pedido não ficar esquecido na aba Alunos. */
+  const baseHome=window.renderProfessorHome;
+  if(typeof baseHome==="function"){
+    window.renderProfessorHome=async function(...a){
+      const r=await baseHome.apply(this,a);
+      try{
+        const host=document.getElementById("home");
+        if(host&&!host.querySelector("[data-exclusao-home-v075]")){
+          const n=(await pedidos()).length;
+          if(n)host.insertAdjacentHTML("afterbegin",`<div class="notice payment" data-exclusao-home-v075="1" style="margin-bottom:12px;cursor:pointer" onclick="goPage('students')"><strong>🗑️ ${n} pedido${n>1?"s":""} de exclusão de conta</strong><div class="small">Apague ou arquive a ficha em até 15 dias. Toque para abrir Alunos.</div></div>`);
+        }
+      }catch(e){}
+      return r;
+    };
+  }
+
   /* ---------- caminho visível: Privacidade e dados + Minha conta ---------- */
   const baseMore=window.renderMore;
   window.renderMore=async function(mode="menu",...a){

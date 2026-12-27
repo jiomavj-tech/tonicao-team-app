@@ -9,6 +9,7 @@ const TonicaoFirebase=(()=>{
     try{
       app=firebase.apps.length?firebase.app():firebase.initializeApp(cfg);
       auth=firebase.auth();db=firebase.firestore();try{storage=firebase.storage()}catch(e){storage=null}
+      try{auth.languageCode="pt-BR"}catch(e){}   // v0.76: e-mail de nova senha e tela do Google em português
       readyPromise=new Promise(res=>{const off=auth.onAuthStateChanged(u=>{off();res(u)})});
     }catch(e){console.warn("Firebase não iniciou",e)}
   }

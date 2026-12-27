@@ -75,6 +75,17 @@ await caso('professor marca o pedido como feito', true, () => updateDoc(doc(as('
 await caso('aluno apaga a própria conta', true, () => deleteDoc(doc(as('aluno1'), A + '/members/aluno1')));
 await caso('aluno não apaga a conta de outro', false, () => deleteDoc(doc(as('novo1'), A + '/members/prof1')));
 await caso('professor não apaga a própria conta por aqui', false, () => deleteDoc(doc(as('prof1'), A + '/members/prof1')));
+// ---- Dono protegido (v0.84)
+await env.withSecurityRulesDisabled(async c => { await setDoc(doc(c.firestore(), A + '/members/admin2'), { role: 'admin', active: true, studentId: '' }); });
+await caso('dono não desativa a própria conta', false, () => updateDoc(doc(as('dono'), A + '/members/dono'), { active: false, ...meta('dono') }));
+await caso('dono não vira aluno sozinho', false, () => updateDoc(doc(as('dono'), A + '/members/dono'), { role: 'aluno', ...meta('dono') }));
+await caso('dono troca o próprio nome', true, () => updateDoc(doc(as('dono'), A + '/members/dono'), { name: 'Fernando', role: 'admin', active: true, ...meta('dono') }));
+await caso('outro administrador não desativa o dono', false, () => updateDoc(doc(as('admin2'), A + '/members/dono'), { active: false, ...meta('admin2') }));
+await caso('outro administrador não apaga o dono', false, () => deleteDoc(doc(as('admin2'), A + '/members/dono')));
+await caso('administrador não desativa a si mesmo', false, () => updateDoc(doc(as('admin2'), A + '/members/admin2'), { active: false, ...meta('admin2') }));
+await caso('dono desativa professor', true, () => updateDoc(doc(as('dono'), A + '/members/prof1'), { active: false, ...meta('dono') }));
+await caso('dono reativa professor', true, () => updateDoc(doc(as('dono'), A + '/members/prof1'), { active: true, ...meta('dono') }));
+await caso('dono rebaixa outro administrador', true, () => updateDoc(doc(as('dono'), A + '/members/admin2'), { role: 'professor', ...meta('dono') }));
 // ---- Leitura pública do convite (link do aluno)
 await caso('ler convite pelo link sem login', true, () => getDoc(doc(pub(), A + '/registrationInvites/conviteprof0001')));
 

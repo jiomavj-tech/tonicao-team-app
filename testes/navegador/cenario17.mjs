@@ -1,0 +1,21 @@
+// Pontos: professor lança pontos manuais e o aluno vê a pontuação e o extrato.
+import { abrir, entrar, ler } from './lib.mjs';
+const res = []; const ok = (n, c, x = '') => res.push(`${c ? 'OK   ' : 'FALHA'} ${n}${x ? ' — ' + x : ''}`);
+const A = 'academies/tonicao-sul-ilha';
+const P = await abrir();
+await entrar(P.page, 'prof@teste.com', 'senha123');
+const antes = await P.page.evaluate(async () => (await DB.getOne('students', 'stu1'))?.points || 0);
+await P.page.evaluate(async () => { await manualPointsModal(); }); await P.page.waitForTimeout(400);
+await P.page.selectOption('#mpStudent', 'stu1'); await P.page.fill('#mpPoints', '50');
+const tipos = await P.page.$$eval('#mpType option', o => o.map(x => x.value));
+if (await P.page.locator('#mpNote').count()) await P.page.fill('#mpNote', 'Campeonato estadual');
+await P.page.evaluate(async () => { await saveManualPoints(); await TonicaoCloud.syncNow?.(); }); await P.page.waitForTimeout(4500);
+const pub = await ler(`${A}/studentsPublic/stu1`); const j = pub?.fields?.json?.stringValue ? JSON.parse(pub.fields.json.stringValue) : {};
+ok('pontos salvos no servidor', (j.points || 0) === antes + 50, `antes=${antes} agora=${j.points} tipos=${tipos.join(',')}`);
+const S = await abrir();
+await entrar(S.page, 'aluno@teste.com', 'senha123');
+await S.page.evaluate(async () => { await TonicaoCloud.syncNow?.(); goPage('more'); await renderMore('ranking'); }); await S.page.waitForTimeout(2500);
+const corpo = (await S.page.textContent('#more')).replace(/\s+/g, ' ');
+ok('aluno vê a pontuação nova no ranking', corpo.includes(String(antes + 50)), corpo.slice(0, 160));
+ok('sem erro de JavaScript', ![...P.erros, ...S.erros].some(e => e.startsWith('ERRO JS')), [...P.erros, ...S.erros].filter(e => e.startsWith('ERRO JS')).join(' | '));
+console.log(res.join('\n')); await P.b.close(); await S.b.close();

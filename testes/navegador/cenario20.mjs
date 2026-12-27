@@ -1,0 +1,27 @@
+// Dono protegido: o Dono não consegue desativar a própria conta; desativar o professor pede confirmação.
+import { abrir, entrar, listar } from './lib.mjs';
+const res = []; const ok = (n, c, x = '') => res.push(`${c ? 'OK   ' : 'FALHA'} ${n}${x ? ' — ' + x : ''}`);
+const A = 'academies/tonicao-sul-ilha';
+const membros = async () => Object.fromEntries((await listar(`${A}/members`)).map(d => [d.fields.email?.stringValue, { id: d.name.split('/').pop(), ativo: d.fields.active?.booleanValue, papel: d.fields.role?.stringValue }]));
+const P = await abrir();
+await entrar(P.page, 'dono@teste.com', 'senha123');
+await P.page.evaluate(async () => { goPage('more'); await renderMore('users'); }); await P.page.waitForTimeout(3000);
+const m0 = await membros();
+const box = await P.page.textContent('#remoteGoogleUsersBox');
+const botoesDono = await P.page.$$eval(`#remoteGoogleUsersBox button[onclick^="toggleRemoteUser('${m0['dono@teste.com'].id}'"]`, b => b.length);
+ok('conta do Dono sem botão Desativar', botoesDono === 0 && /Dono da academia|Sua conta/.test(box));
+const botaoProf = `#remoteGoogleUsersBox button[onclick^="toggleRemoteUser('${m0['prof@teste.com'].id}'"]`;
+ok('professor tem botão Desativar', (await P.page.$$(botaoProf)).length === 1);
+P.page.respostaDialogo = d => d.dismiss(); await P.page.click(botaoProf); await P.page.waitForTimeout(1500);
+ok('cancelar a confirmação mantém o professor ativo', (await membros())['prof@teste.com'].ativo === true);
+const tentativa = await P.page.evaluate(async id => { try { await TonicaoRemoteAuth.updateRemoteUser({ userId: id, role: 'admin', active: false, name: 'Dono' }); return 'gravou'; } catch (e) { return 'recusou'; } }, m0['dono@teste.com'].id);
+ok('o servidor recusa desativar o Dono mesmo por fora da tela', tentativa === 'recusou' && (await membros())['dono@teste.com'].ativo === true, tentativa);
+await P.page.evaluate(async id => { await editRemoteUserModal(id); }, m0['dono@teste.com'].id); await P.page.waitForTimeout(500);
+ok('editar a conta do Dono não deixa trocar o perfil', await P.page.$eval('#reuRole', s => s.disabled && s.value === 'admin'));
+await P.page.evaluate(() => closeModal());
+P.page.respostaDialogo = null; await P.page.click(botaoProf); await P.page.waitForTimeout(2500);
+ok('confirmando, o professor é desativado', (await membros())['prof@teste.com'].ativo === false);
+await P.page.evaluate(async id => { await toggleRemoteUser(id, true); }, m0['prof@teste.com'].id); await P.page.waitForTimeout(2000);
+ok('professor reativado', (await membros())['prof@teste.com'].ativo === true);
+ok('sem erro de JavaScript', !P.erros.some(e => e.startsWith('ERRO JS')), P.erros.filter(e => e.startsWith('ERRO JS')).join(' | '));
+console.log(res.join('\n')); await P.b.close();

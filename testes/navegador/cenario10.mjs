@@ -31,6 +31,8 @@ ok('conta de login apagada (não entra mais)', !!login.error, login.error?.messa
 await S.page.screenshot({ path: 'shots/101-excluida.png' });
 const P = await abrir();
 await entrar(P.page, 'prof@teste.com', 'senha123');
+await P.page.evaluate(async () => { goPage('home'); await renderAll(); }); await P.page.waitForTimeout(2500);
+ok('aviso do pedido no Início do professor', await P.page.locator('[data-exclusao-home-v075]').count() === 1);
 await P.page.evaluate(async () => { goPage('students'); await renderStudents(); }); await P.page.waitForTimeout(2500);
 ok('professor vê o pedido na aba Alunos', await P.page.locator('[data-exclusao-v075]').count() === 1 && /Paulo Saída/.test(await P.page.textContent('[data-exclusao-v075]')));
 await P.page.screenshot({ path: 'shots/102-prof-pedido.png' });
