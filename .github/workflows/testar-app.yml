@@ -1,0 +1,53 @@
+name: Testar o app (simulador)
+
+# Roda as telas do app contra o simulador do Firebase a cada mudança no app.
+# Não mexe no banco real. Se ficar vermelho, algo que funcionava parou.
+on:
+  push:
+    branches: [main]
+    paths: ["index.html", "src/**", "regras-firestore.txt", "testes/**", "features-v032-family.js", "sw.js"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  telas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: tonicao-team-app
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Instalar ferramentas de teste
+        working-directory: tonicao-team-app/testes
+        run: |
+          npm install --no-audit --no-fund
+          npm install --no-audit --no-fund --no-save playwright@1 http-server@14
+          npx playwright install --with-deps chromium
+      - name: Ligar simulador e servidor local
+        working-directory: tonicao-team-app/testes
+        run: |
+          cp ../regras-firestore.txt firestore.rules
+          printf '{"firestore":{"rules":"firestore.rules"},"emulators":{"firestore":{"port":8080},"auth":{"port":9099},"ui":{"enabled":false},"singleProjectMode":true}}' > firebase.json
+          nohup npx firebase emulators:start --only firestore,auth --project tonicao-sul-ilha > emu.log 2>&1 &
+          (cd ../.. && nohup npx --prefix tonicao-team-app/testes http-server -p 5500 -c-1 -s . > http.log 2>&1 &)
+          for i in $(seq 1 60); do curl -s http://127.0.0.1:9099/ >/dev/null && curl -s http://127.0.0.1:8080/ >/dev/null && curl -s -o /dev/null http://127.0.0.1:5500/tonicao-team-app/ && break; sleep 2; done
+          curl -s -o /dev/null -w "app: %{http_code}\n" http://127.0.0.1:5500/tonicao-team-app/
+      - name: Rodar os testes de tela
+        working-directory: tonicao-team-app/testes
+        run: ./regressao.sh
+      - name: Guardar fotos das telas se falhar
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: telas-dos-testes
+          path: tonicao-team-app/testes/navegador/shots/
+          retention-days: 7
