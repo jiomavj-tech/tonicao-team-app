@@ -379,7 +379,7 @@ body.auth-locked,body.install-locked{overflow:hidden}
 <body>
   <div id="authGate" class="auth-gate">
     <div class="auth-card">
-      <img src="./assets/logo-tonicao.jpg" alt="Logo" class="auth-logo">
+      <img src="./assets/logo-tonicao-tela.jpg" alt="Logo" class="auth-logo">
       <div id="authGateContent"></div>
     </div>
   </div>
@@ -390,10 +390,10 @@ body.auth-locked,body.install-locked{overflow:hidden}
   <div class="app-shell">
     <header class="topbar">
       <button id="globalBackBtn" class="top-back" onclick="appBack()" aria-label="Voltar" title="Voltar">←</button>
-      <img class="brand-logo" src="./assets/logo-tonicao.jpg" alt="Tonicão Team">
+      <img class="brand-logo" src="./assets/logo-tonicao-tela.jpg" alt="Tonicão Team">
       <div class="brand">
         <h1>Tonicão Team Sul da Ilha</h1>
-        <p id="topSubtitle">v0.73</p>
+        <p id="topSubtitle">v0.74</p>
       </div>
       <div class="spacer"></div>
       <button id="accountBtn" onclick="accountMenu()" aria-label="Minha conta" title="Minha conta"
@@ -2709,7 +2709,7 @@ async function renderProfessorHome(){
     ${me?.role==="admin"?`<div class="notice owner-mode"><strong>🛠 Administrador/Dono — modo de manutenção</strong><div class="small">Você pode visualizar toda a operação, mas presença, pontuação e decisões de graduação pertencem ao Professor.</div></div>`:""}
     <div class="hero dashboard-hero">
       <div class="hero-row">
-        <img class="avatar" src="${(await getSettings()).logoDataUrl||"./assets/logo-tonicao.jpg"}" alt="">
+        <img class="avatar" src="${(await getSettings()).logoDataUrl||"./assets/logo-tonicao-tela.jpg"}" alt="">
         <div>
           <h2>Painel do professor</h2>
           <p>${new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"})}</p>
@@ -4755,7 +4755,7 @@ async function applyAuthRole(){
 function authRoleLabel(u){return TonicaoAuth.ROLE_LABEL[u?.role]||"Usuário";}
 
 async function renderAll(){const authUser=await applyAuthRole();if(!authUser)return;await processInviteFromUrl();const settings=await getSettings();if(!(await renderAcademyAccessGate(authUser)))return;document.getElementById("roleSelect").value=settings.role;document.querySelector(".brand h1").textContent=`${settings.academyName||settings.academy||"Tonicão Team"} ${settings.unitName||settings.unit?"• "+(settings.unitName||settings.unit):""}`;
-document.getElementById("topSubtitle").textContent=`${authRoleLabel(authUser)} • v0.73`;if(settings.role==="professor")await renderProfessorHome();else await renderStudentHome();await renderCheckin();await renderStudents();await renderGraduation();await renderMore(currentMoreMode||"menu");updateGlobalBack();await TonicaoNotifications?.syncInbox?.({showDevice:true});if(settings.role==="professor")dispatchDeviceAlerts(false)}
+document.getElementById("topSubtitle").textContent=`${authRoleLabel(authUser)} • v0.74`;if(settings.role==="professor")await renderProfessorHome();else await renderStudentHome();await renderCheckin();await renderStudents();await renderGraduation();await renderMore(currentMoreMode||"menu");updateGlobalBack();await TonicaoNotifications?.syncInbox?.({showDevice:true});if(settings.role==="professor")dispatchDeviceAlerts(false)}
 document.getElementById("roleSelect").addEventListener("change",()=>{});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 (async()=>{await ensureSeed();await ensureProductionCleanV22();try{const _s=await getSettings();if(!_s.sanitizedV021){await DB.sanitizeAllStores();const s2=await getSettings();s2.sanitizedV021=true;await DB.rawPut("settings",s2)}}catch(e){console.warn("Limpeza v0.23",e)}await ensureDefaultV05Data();await ensurePilotHistoryV08();await ensurePilotTimelineV09();await ensureGraduationTracksV14();await ensureOfficialMaterialsV18();await ensureRoleHierarchyV16();await ensureV027Migrations();if(await renderAuthGate())await renderAll()})();
@@ -6116,7 +6116,7 @@ window.addEventListener("load",()=>setTimeout(async()=>{
       const g=document.createElement("div");
       g.id="instalarGate";g.className="auth-gate show";
       g.innerHTML=`<div class="auth-card">
-        <img src="./assets/logo-tonicao.jpg" alt="" class="auth-logo">
+        <img src="./assets/logo-tonicao-tela.jpg" alt="" class="auth-logo">
         <h2>📲 Instale o aplicativo</h2>
         <p class="small muted" style="text-align:center">Falta só isto para começar. Instalado, ele abre em tela cheia, carrega mais rápido e funciona sem internet no tatame.</p>
         ${android?`<button class="btn primary full" style="margin-top:14px" onclick="instalarAppV051()">Instalar agora</button>`:

@@ -142,7 +142,7 @@
       const g=document.createElement("div");
       g.id="instalarGate";g.className="auth-gate show";
       g.innerHTML=`<div class="auth-card">
-        <img src="./assets/logo-tonicao.jpg" alt="" class="auth-logo">
+        <img src="./assets/logo-tonicao-tela.jpg" alt="" class="auth-logo">
         <h2>📲 Instale o aplicativo</h2>
         <p class="small muted" style="text-align:center">Falta só isto para começar. Instalado, ele abre em tela cheia, carrega mais rápido e funciona sem internet no tatame.</p>
         ${android?`<button class="btn primary full" style="margin-top:14px" onclick="instalarAppV051()">Instalar agora</button>`:
