@@ -14,6 +14,7 @@ await S.page.evaluate(async () => { await accountMenu(); }); await S.page.waitFo
 ok('botão "Excluir minha conta" no menu da conta', await S.page.locator('[data-excluir-menu-v075]').count() === 1);
 await S.page.evaluate(async () => { closeModal(); goPage('more'); await renderMore('privacy'); }); await S.page.waitForTimeout(600);
 ok('cartão "Excluir minha conta" em Privacidade e dados', await S.page.locator('#excluir-conta').count() === 1);
+ok('Privacidade explica o que os outros alunos veem', /Quem vê o quê/.test(await S.page.textContent('#more').catch(() => '')));
 await S.page.evaluate(async () => { await excluirContaV075(); }); await S.page.waitForTimeout(500);
 await S.page.screenshot({ path: 'shots/100-excluir.png' });
 await S.page.fill('#exclSenha', 'senha-errada'); await S.page.fill('#exclConfirma', 'excluir');
