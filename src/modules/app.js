@@ -2947,7 +2947,7 @@ async function applyAuthRole(){
 function authRoleLabel(u){return TonicaoAuth.ROLE_LABEL[u?.role]||"Usuário";}
 
 async function renderAll(){const authUser=await applyAuthRole();if(!authUser)return;await processInviteFromUrl();const settings=await getSettings();if(!(await renderAcademyAccessGate(authUser)))return;document.getElementById("roleSelect").value=settings.role;document.querySelector(".brand h1").textContent=`${settings.academyName||settings.academy||"Tonicão Team"} ${settings.unitName||settings.unit?"• "+(settings.unitName||settings.unit):""}`;
-document.getElementById("topSubtitle").textContent=`${authRoleLabel(authUser)} • v0.80`;if(settings.role==="professor")await renderProfessorHome();else await renderStudentHome();await renderCheckin();await renderStudents();await renderGraduation();await renderMore(currentMoreMode||"menu");updateGlobalBack();await TonicaoNotifications?.syncInbox?.({showDevice:true});if(settings.role==="professor")dispatchDeviceAlerts(false)}
+document.getElementById("topSubtitle").textContent=`${authRoleLabel(authUser)} • v0.81`;if(settings.role==="professor")await renderProfessorHome();else await renderStudentHome();await renderCheckin();await renderStudents();await renderGraduation();await renderMore(currentMoreMode||"menu");updateGlobalBack();await TonicaoNotifications?.syncInbox?.({showDevice:true});if(settings.role==="professor")dispatchDeviceAlerts(false)}
 document.getElementById("roleSelect").addEventListener("change",()=>{});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 (async()=>{await ensureSeed();await ensureProductionCleanV22();try{const _s=await getSettings();if(!_s.sanitizedV021){await DB.sanitizeAllStores();const s2=await getSettings();s2.sanitizedV021=true;await DB.rawPut("settings",s2)}}catch(e){console.warn("Limpeza v0.23",e)}await ensureDefaultV05Data();await ensurePilotHistoryV08();await ensurePilotTimelineV09();await ensureGraduationTracksV14();await ensureOfficialMaterialsV18();await ensureRoleHierarchyV16();await ensureV027Migrations();if(await renderAuthGate())await renderAll()})();
@@ -3376,7 +3376,7 @@ window.addEventListener("load",()=>setTimeout(async()=>{
     let rows="";
     for(let i=0;i<7;i++){
       const iso=isoOf(dateOffset(i)),wd=weekdayOf(iso);
-      const day=sch.filter(s=>(s.days||[]).includes(wd)).filter(s=>i>0||endTime(s.start,s.duration)>=nowHM);
+      const day=sch.filter(s=>(s.days||[]).includes(wd)).filter(s=>{if(i>0)return true;const fim=endTime(s.start,s.duration);return fim<String(s.start)||fim>=nowHM});  // v0.81: turma que passa da meia-noite (ex.: 23:30–01:00) não some do dia
       if(!day.length)continue;
       rows+=`<div class="small muted" style="margin:10px 2px 4px;font-weight:700">${esc(dayLabel(iso))}</div>`+day.map(s=>{
         const b=bk.find(x=>x.scheduleId===s.id&&x.date===iso);const st=b?STATUS[b.status]:null;
