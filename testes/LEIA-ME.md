@@ -5,8 +5,8 @@ Tudo roda no simulador do Firebase (emulador), no computador ou no GitHub.
 
 ## 1. Regras do banco (automático no GitHub)
 Toda vez que o `regras-firestore.txt` muda, a automação **Publicar regras do Firestore**
-roda primeiro `testes/regras/testar.mjs` (35 casos: cadastro, convite, família, foto,
-primeiro login, exclusão de conta). Se algum caso falhar, as regras **não** são publicadas.
+roda primeiro `testes/regras/testar.mjs` (44 casos: cadastro, convite, família, foto,
+primeiro login, exclusão de conta, Dono protegido). Se algum caso falhar, as regras **não** são publicadas.
 
 No computador (precisa de Node 20+ e Java 11+):
 ```
@@ -21,6 +21,15 @@ autocadastro → aprovação → login do aluno, convite do professor, check-in 
 internet, graduação, família/dependentes, foto do aluno, excluir a conta, esqueci a
 senha, sugestão de ficha ao liberar conta, app abrindo sem internet e uma varredura de
 todas as telas em celular pequeno (erro de JavaScript, rolagem lateral, botão sem nome).
+Desde 27/12 também: pontos manuais e de campeonato (sem somar duas vezes), internet lenta
+(o app abre pela cópia guardada e a versão nova chega depois), Dono que não se tranca para
+fora, mesclar backup antigo sem desfazer pontos, kids sem telefone na faixa Branca, excluir
+aluno apagando a foto no servidor, título com código que não roda e o cartão "O que mudou".
+Antes das telas, `testes/unidade/datas.mjs` confere aniversário em 29/02 e vencimento nos
+dias 29 a 31 com relógio simulado.
+
+A cada envio para a `main` que mexe no app, o GitHub roda tudo isso sozinho
+(automação **Testar o app**, cerca de 12 minutos).
 
 ```
 cd testes && npm install && npm install playwright && npx playwright install chromium
