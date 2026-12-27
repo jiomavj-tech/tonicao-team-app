@@ -399,7 +399,7 @@ details>summary{padding:12px 0;cursor:pointer}
       <img class="brand-logo" src="./assets/logo-tonicao-tela.jpg" alt="Tonicão Team">
       <div class="brand">
         <h1>Tonicão Team Sul da Ilha</h1>
-        <p id="topSubtitle">v0.88</p>
+        <p id="topSubtitle">v0.89</p>
       </div>
       <div class="spacer"></div>
       <button id="accountBtn" onclick="accountMenu()" aria-label="Minha conta" title="Minha conta"
@@ -2791,7 +2791,7 @@ async function renderProfessorHome(){
 async function renderStudentHome(){
   const s=await getCurrentStudent();
   if(!s){document.getElementById("home").innerHTML=`<div class="card"><h3>Nenhum aluno vinculado</h3><p class="muted">Peça ao Administrador para vincular esta conta à ficha correta.</p></div>`;return}
-  const settings=await getSettings(),progress=Math.min(100,Math.round(((s.classesInBelt||0)/(s.targetClasses||1))*100));
+  const settings=await getSettings(),progress=Math.min(100,Math.round(((s.classesInBelt||0)/(s.targetClasses||targetClassesFor(s.graduationTrack||"adulto",s.belt)||1))*100));
   document.getElementById("home").innerHTML=`<div class="hero"><div class="hero-row">${studentAvatar(s)}<div><h2>${esc(s.name)}</h2><p>${settings.academyName||"Tonicão Team"} • ${settings.unitName||"Sul da Ilha"}</p></div></div><div class="belt">${s.belt} • ${grausTxt(s.stripes)} • ${TRACK_LABEL[s.graduationTrack||"adulto"]}</div></div>
   <div class="grid"><div class="card"><div class="muted small">Treinos na faixa</div><div class="kpi">${s.classesInBelt||0}</div></div><div class="card"><div class="muted small">Sequência</div><div class="kpi">🔥 ${s.streak||0}</div></div><div class="card"><div class="muted small">Pontos</div><div class="kpi">${s.points||0}</div></div><div class="card"><div class="muted small">Progresso</div><div class="kpi">${progress}%</div></div></div>
   <div class="card"><h3>Referência para avaliação</h3><div class="progress"><span style="width:${progress}%"></span></div><p class="small muted">Presença e tempo são referências. A graduação é sempre decisão do professor.</p></div>`
@@ -2913,7 +2913,7 @@ async function saveQuickStudentInvite(){
   if(!phone){                                   // Kids sem contato, ou quem não usa celular
     const belt="Branca";                 // v0.87: kids também começa na Branca (antes ia para Cinza)
     const student={id:uid("s"),name,nickname:name.split(" ")[0],phone:"",email:(document.getElementById("nsEmail")?.value||"").trim(),birth:"",graduationTrack:track,belt,stripes:0,
-      classesInBelt:0,points:0,payment:"liberado",dueDay:10,active:true,createdAt:new Date().toISOString()};
+      classesInBelt:0,targetClasses:targetClassesFor(track,belt),streak:0,points:0,payment:"liberado",dueDay:10,active:true,createdAt:new Date().toISOString()};
     await DB.put("students",student);
     await TonicaoAuth.audit("student.create","Aluno cadastrado sem contato",student.id,{graduationTrack:track});
     closeModal();toast(`${name.split(" ")[0]} cadastrado. Marque a presença pelo check-in manual.`);
@@ -4777,7 +4777,7 @@ async function applyAuthRole(){
 function authRoleLabel(u){return TonicaoAuth.ROLE_LABEL[u?.role]||"Usuário";}
 
 async function renderAll(){const authUser=await applyAuthRole();if(!authUser)return;await processInviteFromUrl();const settings=await getSettings();if(!(await renderAcademyAccessGate(authUser)))return;document.getElementById("roleSelect").value=settings.role;document.querySelector(".brand h1").textContent=`${settings.academyName||settings.academy||"Tonicão Team"} ${settings.unitName||settings.unit?"• "+(settings.unitName||settings.unit):""}`;
-document.getElementById("topSubtitle").textContent=`${authRoleLabel(authUser)} • v0.88`;if(settings.role==="professor")await renderProfessorHome();else await renderStudentHome();await renderCheckin();await renderStudents();await renderGraduation();await renderMore(currentMoreMode||"menu");updateGlobalBack();await TonicaoNotifications?.syncInbox?.({showDevice:true});if(settings.role==="professor")dispatchDeviceAlerts(false)}
+document.getElementById("topSubtitle").textContent=`${authRoleLabel(authUser)} • v0.89`;if(settings.role==="professor")await renderProfessorHome();else await renderStudentHome();await renderCheckin();await renderStudents();await renderGraduation();await renderMore(currentMoreMode||"menu");updateGlobalBack();await TonicaoNotifications?.syncInbox?.({showDevice:true});if(settings.role==="professor")dispatchDeviceAlerts(false)}
 document.getElementById("roleSelect").addEventListener("change",()=>{});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 (async()=>{await ensureSeed();await ensureProductionCleanV22();try{const _s=await getSettings();if(!_s.sanitizedV021){await DB.sanitizeAllStores();const s2=await getSettings();s2.sanitizedV021=true;await DB.rawPut("settings",s2)}}catch(e){console.warn("Limpeza v0.23",e)}await ensureDefaultV05Data();await ensurePilotHistoryV08();await ensurePilotTimelineV09();await ensureGraduationTracksV14();await ensureOfficialMaterialsV18();await ensureRoleHierarchyV16();await ensureV027Migrations();if(await renderAuthGate())await renderAll()})();

@@ -10,6 +10,7 @@ await P.page.fill('#nsName', nome); await P.page.selectOption('#nsTrack', 'kids'
 await P.page.click('#nsSaveBtn'); await P.page.waitForTimeout(1200);
 const s = await P.page.evaluate(async n => (await DB.getAll('students')).find(x => x.name === n), nome);
 ok('ficha kids criada na faixa Branca', s && s.belt === 'Branca' && s.graduationTrack === 'kids', s ? `${s.belt}/${s.graduationTrack}` : 'não criada');
+ok('ficha já nasce com a meta de treinos da faixa', s?.targetClasses === 80, 'meta=' + s?.targetClasses);
 await P.page.evaluate(async () => { await TonicaoCloud.syncNow?.(); }); await P.page.waitForTimeout(4000);
 const pub = (await listar(`${A}/studentsPublic`)).map(d => d.fields.json?.stringValue ? JSON.parse(d.fields.json.stringValue) : {}).find(x => x.name === nome);
 ok('ficha subiu para o servidor', pub?.belt === 'Branca', pub ? pub.belt : 'não achada');
