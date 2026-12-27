@@ -5,9 +5,9 @@ export const EXE = process.env.CHROME || undefined; // caminho de um Chromium; v
 export const URL = process.env.APP_URL || 'http://127.0.0.1:5500/tonicao-team-app/';
 const FB = new globalThis.URL('../node_modules/firebase/', import.meta.url).pathname;
 const LIGA_EMU = `\n;(function(){var oi=firebase.initializeApp;firebase.initializeApp=function(c,n){var app=oi.apply(firebase,arguments);try{app.auth().useEmulator('http://127.0.0.1:9099',{disableWarnings:true})}catch(e){console.log('emu auth',e)}try{app.firestore().useEmulator('127.0.0.1',8080)}catch(e){console.log('emu fs',e)}return app}})();\n`;
-export async function abrir({ viewport = { width: 390, height: 844 }, browser, semAvisos = true, sw = false } = {}) {
+export async function abrir({ viewport = { width: 390, height: 844 }, browser, semAvisos = true, sw = false, escala = 2 } = {}) {
   const b = browser || await chromium.launch({ executablePath: EXE });
-  const ctx = await b.newContext({ viewport, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', serviceWorkers: sw ? 'allow' : 'block' });
+  const ctx = await b.newContext({ viewport, deviceScaleFactor: escala, isMobile: true, hasTouch: true, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', serviceWorkers: sw ? 'allow' : 'block' });
   const erros = [];
   await ctx.route('https://www.gstatic.com/firebasejs/**', async r => {
     const nome = r.request().url().split('/').pop();
