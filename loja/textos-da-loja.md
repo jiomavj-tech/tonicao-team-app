@@ -60,6 +60,9 @@ Não, o app não tem anúncios.
 ## Segurança dos dados
 - Coleta dados? Sim.
 - Compartilha com terceiros? Não (o Firebase é prestador de serviço, não conta como compartilhamento).
+  Observação: nome, apelido, faixa, pontos e foto aparecem para os outros alunos da equipe no ranking
+  (isso está escrito na política de privacidade). Se o formulário perguntar sobre dados vistos por outros
+  usuários do app, confira a explicação do Google ao lado da pergunta antes de responder.
 - Dados criptografados em trânsito? Sim.
 - O usuário pode pedir para apagar? Sim: no app (Mais → Privacidade e dados → Excluir minha conta) e pela web.
 - Link para pedir a exclusão (campo obrigatório): https://jiomavj-tech.github.io/tonicao-team-app/privacidade.html#excluir-conta
