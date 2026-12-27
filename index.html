@@ -114,7 +114,7 @@ button{cursor:pointer}
 .rank{display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:10px}
 .rank .pos{font-weight:900;font-size:20px;text-align:center}
 .tabs{display:flex;gap:6px;padding:4px;background:#e5e7eb;border-radius:14px;margin-bottom:14px}
-.tabs button{flex:1;border:0;border-radius:10px;padding:9px;background:transparent;font-weight:700;color:#6b7280}
+.tabs button{flex:1;border:0;border-radius:10px;padding:9px;background:transparent;font-weight:700;color:#4b5563}
 .tabs button.active{background:#fff;color:#111;box-shadow:0 2px 6px rgba(0,0,0,.08)}
 .field{margin:10px 0}
 .field label{display:block;font-size:12px;font-weight:700;color:#555;margin-bottom:5px}
@@ -399,7 +399,7 @@ details>summary{padding:12px 0;cursor:pointer}
       <img class="brand-logo" src="./assets/logo-tonicao-tela.jpg" alt="Tonicão Team">
       <div class="brand">
         <h1>Tonicão Team Sul da Ilha</h1>
-        <p id="topSubtitle">v0.85</p>
+        <p id="topSubtitle">v0.86</p>
       </div>
       <div class="spacer"></div>
       <button id="accountBtn" onclick="accountMenu()" aria-label="Minha conta" title="Minha conta"
@@ -4777,7 +4777,7 @@ async function applyAuthRole(){
 function authRoleLabel(u){return TonicaoAuth.ROLE_LABEL[u?.role]||"Usuário";}
 
 async function renderAll(){const authUser=await applyAuthRole();if(!authUser)return;await processInviteFromUrl();const settings=await getSettings();if(!(await renderAcademyAccessGate(authUser)))return;document.getElementById("roleSelect").value=settings.role;document.querySelector(".brand h1").textContent=`${settings.academyName||settings.academy||"Tonicão Team"} ${settings.unitName||settings.unit?"• "+(settings.unitName||settings.unit):""}`;
-document.getElementById("topSubtitle").textContent=`${authRoleLabel(authUser)} • v0.85`;if(settings.role==="professor")await renderProfessorHome();else await renderStudentHome();await renderCheckin();await renderStudents();await renderGraduation();await renderMore(currentMoreMode||"menu");updateGlobalBack();await TonicaoNotifications?.syncInbox?.({showDevice:true});if(settings.role==="professor")dispatchDeviceAlerts(false)}
+document.getElementById("topSubtitle").textContent=`${authRoleLabel(authUser)} • v0.86`;if(settings.role==="professor")await renderProfessorHome();else await renderStudentHome();await renderCheckin();await renderStudents();await renderGraduation();await renderMore(currentMoreMode||"menu");updateGlobalBack();await TonicaoNotifications?.syncInbox?.({showDevice:true});if(settings.role==="professor")dispatchDeviceAlerts(false)}
 document.getElementById("roleSelect").addEventListener("change",()=>{});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 (async()=>{await ensureSeed();await ensureProductionCleanV22();try{const _s=await getSettings();if(!_s.sanitizedV021){await DB.sanitizeAllStores();const s2=await getSettings();s2.sanitizedV021=true;await DB.rawPut("settings",s2)}}catch(e){console.warn("Limpeza v0.23",e)}await ensureDefaultV05Data();await ensurePilotHistoryV08();await ensurePilotTimelineV09();await ensureGraduationTracksV14();await ensureOfficialMaterialsV18();await ensureRoleHierarchyV16();await ensureV027Migrations();if(await renderAuthGate())await renderAll()})();
@@ -8084,6 +8084,31 @@ window.addEventListener("load",()=>setTimeout(async()=>{
       return toggleOrig.apply(this,arguments);
     };
   }
+})();
+</script>
+<script>/* ===== a11y-campos.js ===== */
+/* ===== a11y-campos.js (v0.86) =====
+   Liga cada <label> ao campo que vem logo depois dele (as telas usam <div class="field"><label>Nome</label><input>),
+   para o leitor de tela anunciar o nome do campo e o toque no texto focar o campo.
+   Também deixa as tabelas que rolam de lado acessíveis pelo teclado. */
+(()=>{
+  "use strict";
+  let n=0,agendado=false;
+  const CAMPO="input:not([type=hidden]),select,textarea";
+  function ligar(raiz){
+    raiz.querySelectorAll("label:not([for])").forEach(l=>{
+      if(l.querySelector(CAMPO))return;                       // o campo já está dentro do label
+      const box=l.closest(".field")||l.parentElement;if(!box)return;
+      const c=[...box.querySelectorAll(CAMPO)].find(x=>!(x.labels&&x.labels.length)&&!x.hasAttribute("aria-label")&&!x.hasAttribute("aria-labelledby"));
+      if(!c)return;
+      if(!c.id)c.id="campo-auto-"+(++n);
+      l.htmlFor=c.id;
+    });
+    raiz.querySelectorAll(".report-table-wrap:not([tabindex])").forEach(w=>{w.tabIndex=0;w.setAttribute("role","region");w.setAttribute("aria-label","Tabela do relatório (role para o lado para ver tudo)")});
+  }
+  function agendar(){if(agendado)return;agendado=true;requestAnimationFrame(()=>{agendado=false;try{ligar(document)}catch(e){}})}
+  new MutationObserver(agendar).observe(document.documentElement,{childList:true,subtree:true});
+  agendar();
 })();
 </script>
 <script>/* ===== novidades.js ===== */
