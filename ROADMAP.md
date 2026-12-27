@@ -17,6 +17,8 @@
    Professor quiser seguir a tabela completa.
 6. **Fichas kids antigas:** antes da v0.87, o aluno kids cadastrado sem telefone nascia na
    faixa Cinza. Vale conferir essas fichas em Alunos.
-7. **Textos do Professor na tela:** títulos de eventos, planos, regras e técnicas ainda vão
-   para a tela sem filtro. Só Professor e Dono escrevem neles, então o risco é baixo; filtrar
-   é um reforço para depois.
+7. **Fotos de alunos já excluídos:** até a v0.92, "Excluir de vez" não apagava a foto do
+   aluno no servidor. Fotos de quem foi excluído antes disso podem ter ficado lá; dá para
+   limpar de uma vez, com o OK do Professor, conferindo a lista antes.
+8. **Testar no celular, no teste fechado:** entrar com o Google pelo app instalado da Play Store
+   (o app usa a janela do Google e, se ela for bloqueada, troca de página).
