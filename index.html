@@ -399,7 +399,7 @@ details>summary{padding:12px 0;cursor:pointer}
       <img class="brand-logo" src="./assets/logo-tonicao-tela.jpg" alt="Tonicão Team">
       <div class="brand">
         <h1>Tonicão Team Sul da Ilha</h1>
-        <p id="topSubtitle">v0.87</p>
+        <p id="topSubtitle">v0.88</p>
       </div>
       <div class="spacer"></div>
       <button id="accountBtn" onclick="accountMenu()" aria-label="Minha conta" title="Minha conta"
@@ -2634,8 +2634,8 @@ async function setRole(role){const s=await getSettings();s.role=role;await DB.pu
 function sixDigitCode(){return String(Math.floor(100000+Math.random()*900000))}
 function activeSession(sessions){const now=Date.now();return sessions.filter(s=>s.status==="open"&&(!s.expiresAt||new Date(s.expiresAt).getTime()>now)).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt))[0]||null}
 function currentMonthAttendance(att,studentId){return att.filter(a=>a.studentId===studentId&&a.date.startsWith(monthKey())&&a.status==="approved").length}
-function birthdaysToday(students){const d=new Date(),md=String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");return students.filter(s=>s.birth&&s.birth.slice(5)===md)}
-function paymentsToday(students){const day=new Date().getDate();return students.filter(s=>Number(s.dueDay)===day&&s.payment!=="liberado")}
+function birthdaysToday(students){const d=new Date(),md=String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");const bissexto=new Date(d.getFullYear(),1,29).getMonth()===1;/* v0.88: quem nasceu em 29/02 aparece em 28/02 nos anos comuns */const alvo=b=>(!bissexto&&b==="02-29")?"02-28":b;return students.filter(s=>s.birth&&alvo(String(s.birth).slice(5,10))===md)}
+function paymentsToday(students){const d=new Date(),day=d.getDate(),ultimo=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();/* v0.88: vencimento dia 29 a 31 cai no último dia dos meses mais curtos */return students.filter(s=>Math.min(Number(s.dueDay)||0,ultimo)===day&&s.payment!=="liberado")}
 async function dueGradingReminders(){const all=(await DB.getAll("gradingReminders")).filter(r=>r.status==="active");return all.filter(r=>(r.mode==="classes"&&Number(r.remaining)<=0)||(r.mode==="date"&&r.date&&r.date<=todayISO()))}
 
 function notificationIcon(kind){
@@ -4777,7 +4777,7 @@ async function applyAuthRole(){
 function authRoleLabel(u){return TonicaoAuth.ROLE_LABEL[u?.role]||"Usuário";}
 
 async function renderAll(){const authUser=await applyAuthRole();if(!authUser)return;await processInviteFromUrl();const settings=await getSettings();if(!(await renderAcademyAccessGate(authUser)))return;document.getElementById("roleSelect").value=settings.role;document.querySelector(".brand h1").textContent=`${settings.academyName||settings.academy||"Tonicão Team"} ${settings.unitName||settings.unit?"• "+(settings.unitName||settings.unit):""}`;
-document.getElementById("topSubtitle").textContent=`${authRoleLabel(authUser)} • v0.87`;if(settings.role==="professor")await renderProfessorHome();else await renderStudentHome();await renderCheckin();await renderStudents();await renderGraduation();await renderMore(currentMoreMode||"menu");updateGlobalBack();await TonicaoNotifications?.syncInbox?.({showDevice:true});if(settings.role==="professor")dispatchDeviceAlerts(false)}
+document.getElementById("topSubtitle").textContent=`${authRoleLabel(authUser)} • v0.88`;if(settings.role==="professor")await renderProfessorHome();else await renderStudentHome();await renderCheckin();await renderStudents();await renderGraduation();await renderMore(currentMoreMode||"menu");updateGlobalBack();await TonicaoNotifications?.syncInbox?.({showDevice:true});if(settings.role==="professor")dispatchDeviceAlerts(false)}
 document.getElementById("roleSelect").addEventListener("change",()=>{});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 (async()=>{await ensureSeed();await ensureProductionCleanV22();try{const _s=await getSettings();if(!_s.sanitizedV021){await DB.sanitizeAllStores();const s2=await getSettings();s2.sanitizedV021=true;await DB.rawPut("settings",s2)}}catch(e){console.warn("Limpeza v0.23",e)}await ensureDefaultV05Data();await ensurePilotHistoryV08();await ensurePilotTimelineV09();await ensureGraduationTracksV14();await ensureOfficialMaterialsV18();await ensureRoleHierarchyV16();await ensureV027Migrations();if(await renderAuthGate())await renderAll()})();
