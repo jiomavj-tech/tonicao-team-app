@@ -1,5 +1,6 @@
 rules_version = '2';
 // Tonicão Team v0.32 — multiacademia, plataforma, consentimento e família/dependentes.
+// v0.68 — textos de quem não é da equipe não aceitam < > " ` e os ids de convite só letras, números, - e _.
 service cloud.firestore {
   match /databases/{database}/documents {
     function signed() { return request.auth != null; }
@@ -19,6 +20,11 @@ service cloud.firestore {
     function notBlocked(a) { return isPlatformAdmin() || isAdmin(a) || get(academyPath(a)).data.get('accessStatus', 'active') != 'blocked'; }
     function stamped() { return request.resource.data._srv == request.time && request.resource.data._by == request.auth.uid; }
     function shortStr(v, n) { return v is string && v.size() <= n; }
+    // Texto sem os sinais que viram código na tela: < > " `
+    function cleanStr(v, n) { return v is string && v.size() <= n && v.matches('[^<>"`]*'); }
+    function cleanField(d, k, n) { return cleanStr(d.get(k, ''), n); }
+    function safeId(id) { return id.matches('[A-Za-z0-9_-]{8,80}'); }
+    function safePicture(v) { return v == '' || (cleanStr(v, 500) && v.matches('https://[^ ]+')); }
 
     match /platformAdmins/{uid} {
       allow get: if signed() && request.auth.uid == uid;
@@ -47,7 +53,12 @@ service cloud.firestore {
             && request.resource.data.role == 'admin' && request.resource.data.active == true)
           || (uid == request.auth.uid && request.resource.data.role == 'aluno' && request.resource.data.active == false
             && request.resource.data.studentId == ''
-            && request.resource.data.keys().hasOnly(['uid','name','email','picture','provider','role','studentId','active','createdAt','_srv','_by']))
+            && request.resource.data.keys().hasOnly(['uid','name','email','picture','provider','role','studentId','active','createdAt','_srv','_by'])
+            && cleanField(request.resource.data, 'name', 120)
+            && cleanField(request.resource.data, 'email', 200)
+            && cleanField(request.resource.data, 'provider', 20)
+            && cleanField(request.resource.data, 'createdAt', 40)
+            && safePicture(request.resource.data.get('picture', '')))
           || isAdmin(a)
           || (isProf(a) && request.resource.data.role == 'aluno')
         );
@@ -60,7 +71,7 @@ service cloud.firestore {
       match /registrationInvites/{token} {
         allow get: if true;
         allow list: if isStaff(a);
-        allow create: if (
+        allow create: if safeId(token) && ((
           isProf(a)
           && request.resource.data.status == 'invited'
           && request.resource.data.expiresAtMs is int
@@ -73,10 +84,16 @@ service cloud.firestore {
             'name','phone','birth','graduationTrack','guardianName','guardianPhone','note',
             'privacyConsentAt','guardianConsentAt','status','source','inviteToken','createdAt','_srv','_by'
           ])
-          && shortStr(request.resource.data.name,120)
+          && cleanStr(request.resource.data.name,120)
           && request.resource.data.name.size() > 1
-          && shortStr(request.resource.data.phone,40)
-          && shortStr(request.resource.data.note,300)
+          && cleanStr(request.resource.data.phone,40)
+          && cleanStr(request.resource.data.note,300)
+          && cleanField(request.resource.data,'birth',10)
+          && cleanField(request.resource.data,'guardianName',120)
+          && cleanField(request.resource.data,'guardianPhone',40)
+          && cleanField(request.resource.data,'inviteToken',80)
+          && cleanField(request.resource.data,'createdAt',40)
+          && request.resource.data.get('graduationTrack','adulto') in ['adulto','kids']
           && request.resource.data.privacyConsentAt is string
           && request.resource.data.privacyConsentAt.size() > 0
           && (request.resource.data.graduationTrack != 'kids'
@@ -96,13 +113,18 @@ service cloud.firestore {
             'guardianUserId','guardianStudentId','relationship','privacyConsentAt','guardianConsentAt',
             'status','source','inviteToken','createdAt','_srv','_by'
           ])
-          && shortStr(request.resource.data.name,120) && request.resource.data.name.size() > 1
-          && request.resource.data.birth is string && request.resource.data.birth.size() == 10
+          && cleanStr(request.resource.data.name,120) && request.resource.data.name.size() > 1
+          && cleanStr(request.resource.data.birth,10) && request.resource.data.birth.size() == 10
+          && cleanField(request.resource.data,'phone',40)
+          && cleanField(request.resource.data,'belt',40)
+          && cleanField(request.resource.data,'guardianName',120)
+          && cleanField(request.resource.data,'guardianPhone',40)
+          && cleanField(request.resource.data,'guardianStudentId',80)
           && request.resource.data.graduationTrack == 'kids'
           && request.resource.data.relationship in ['filho','filha','dependente']
           && request.resource.data.privacyConsentAt is string && request.resource.data.privacyConsentAt.size() > 0
           && request.resource.data.guardianConsentAt is string && request.resource.data.guardianConsentAt.size() > 0
-        );
+        ));
         allow update: if (
           isProf(a)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
@@ -118,8 +140,17 @@ service cloud.firestore {
             'guardianName','guardianPhone','emergencyName','emergencyPhone','note',
             'privacyConsentAt','guardianConsentAt','status','completedAt','_srv','_by'
           ])
-          && shortStr(request.resource.data.name,120)
-          && shortStr(request.resource.data.note,300)
+          && cleanStr(request.resource.data.name,120)
+          && cleanStr(request.resource.data.note,300)
+          && cleanField(request.resource.data,'phone',40)
+          && cleanField(request.resource.data,'email',200)
+          && cleanField(request.resource.data,'birth',10)
+          && cleanField(request.resource.data,'belt',40)
+          && cleanField(request.resource.data,'guardianName',120)
+          && cleanField(request.resource.data,'guardianPhone',40)
+          && cleanField(request.resource.data,'emergencyName',120)
+          && cleanField(request.resource.data,'emergencyPhone',40)
+          && request.resource.data.get('graduationTrack','adulto') in ['adulto','kids']
           && request.resource.data.privacyConsentAt is string
           && request.resource.data.privacyConsentAt.size() > 0
           && (request.resource.data.graduationTrack != 'kids'
@@ -196,7 +227,9 @@ service cloud.firestore {
         allow read: if isMember(a) && notBlocked(a);
         allow write: if notBlocked(a) && stamped()
           && (isProf(a) || ownOrDependent(a, id))
-          && shortStr(request.resource.data.get('photo',''), 400000);
+          && shortStr(request.resource.data.get('photo',''), 400000)
+          && (request.resource.data.get('photo','') == ''
+              || request.resource.data.photo.matches('data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+'));
       }
       match /studentsPublic/{id} {
         allow read: if isMember(a) && notBlocked(a);

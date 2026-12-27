@@ -47,12 +47,15 @@ const TonicaoRemoteAuth=(()=>{
   function mapMember(uid,m){return {id:uid,name:m.name||m.email||"Usuário",email:m.email||"",username:m.email||uid,role:m.role||"aluno",studentId:m.studentId||"",active:m.active===true,provider:m.provider||"password",picture:m.picture||""}}
   async function memberOf(uid){const d=await F.acad().collection("members").doc(uid).get();return d.exists?mapMember(uid,d.data()):null}
 
+  // v0.68: tira < > " ` dos textos que vão para o banco (as regras recusam esses sinais).
+  const limpo=(v,n)=>String(v??"").replace(/[<>"`]/g,"").slice(0,n);
+  const fotoOk=v=>/^https:\/\/[^\s"'<>`]+$/.test(String(v||""))?String(v).slice(0,500):"";
   async function finishSignIn(fbUser,{provider="password"}={}){
     let m=null;
     try{m=await memberOf(fbUser.uid)}catch(e){if(e.code!=="permission-denied")throw friendly(e)}
     if(!m){
       // primeira vez: fica aguardando aprovação do Professor/Administrador
-      await F.acad().collection("members").doc(fbUser.uid).set({uid:fbUser.uid,name:fbUser.displayName||fbUser.email||"",email:fbUser.email||"",picture:fbUser.photoURL||"",provider,role:"aluno",studentId:"",active:false,createdAt:new Date().toISOString(),...F.meta()});
+      await F.acad().collection("members").doc(fbUser.uid).set({uid:fbUser.uid,name:limpo(fbUser.displayName||fbUser.email||"",120),email:limpo(fbUser.email||"",200),picture:fotoOk(fbUser.photoURL),provider,role:"aluno",studentId:"",active:false,createdAt:new Date().toISOString(),...F.meta()});
       await F.auth.signOut();
       return {pending:true};
     }
@@ -88,7 +91,7 @@ const TonicaoRemoteAuth=(()=>{
       const ref=F.acad().collection("members").doc(cred.user.uid);
       const atual=await ref.get();
       if(!atual.exists){
-        await ref.set({uid:cred.user.uid,name,email:mail,picture:"",provider:"password",
+        await ref.set({uid:cred.user.uid,name:limpo(name,120),email:limpo(mail,200),picture:"",provider:"password",
           role:"aluno",studentId:"",active:false,createdAt:new Date().toISOString(),...F.meta()});
       }
     }finally{try{await F.auth.signOut()}catch(e){}}
@@ -209,13 +212,13 @@ const TonicaoRemoteAuth=(()=>{
       if(current.status!=="invited")throw new Error("Este convite já foi utilizado ou encerrado.");
       if(Number(current.expiresAtMs||0)>0&&Date.now()>Number(current.expiresAtMs))throw new Error("Este convite venceu. Peça um novo link ao Professor.");
       const patch={status:"awaiting_approval",completedAt:new Date().toISOString(),...F.meta()};
-      for(const k of COMPLETE_FIELDS)patch[k]=k==="stripes"?Number(payload[k]||0):String(payload[k]??"").slice(0,300);
+      for(const k of COMPLETE_FIELDS)patch[k]=k==="stripes"?Number(payload[k]||0):limpo(payload[k],300);
       await ref.update(patch);return getRegistrationInvite(token)
     }catch(e){throw e?.code?friendly(e):e}
   }
   async function submitRegistrationRequest(payload){
     need();const id=randomToken();
-    const req={name:String(payload.name||"").slice(0,120),phone:String(payload.phone||"").slice(0,40),birth:String(payload.birth||"").slice(0,10),graduationTrack:payload.graduationTrack==="kids"?"kids":"adulto",guardianName:String(payload.guardianName||"").slice(0,120),guardianPhone:String(payload.guardianPhone||"").slice(0,40),note:String(payload.note||"").slice(0,300),privacyConsentAt:String(payload.privacyConsentAt||"").slice(0,40),guardianConsentAt:String(payload.guardianConsentAt||"").slice(0,40),status:"pending",source:"self",inviteToken:id,createdAt:new Date().toISOString()};
+    const req={name:limpo(payload.name||"",120),phone:limpo(payload.phone||"",40),birth:limpo(payload.birth||"",10),graduationTrack:payload.graduationTrack==="kids"?"kids":"adulto",guardianName:limpo(payload.guardianName||"",120),guardianPhone:limpo(payload.guardianPhone||"",40),note:limpo(payload.note||"",300),privacyConsentAt:limpo(payload.privacyConsentAt||"",40),guardianConsentAt:limpo(payload.guardianConsentAt||"",40),status:"pending",source:"self",inviteToken:id,createdAt:new Date().toISOString()};
     try{await inv().doc(id).set({...req,...F.meta()});return {request:{...req,id}}}catch(e){throw friendly(e)}
   }
   async function deleteRegistrationInvite(token){

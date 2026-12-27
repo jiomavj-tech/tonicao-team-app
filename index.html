@@ -383,7 +383,7 @@ body.auth-locked,body.install-locked{overflow:hidden}
       <img class="brand-logo" src="./assets/logo-tonicao.jpg" alt="Tonicão Team">
       <div class="brand">
         <h1>Tonicão Team Sul da Ilha</h1>
-        <p id="topSubtitle">Piloto offline-first • v0.67</p>
+        <p id="topSubtitle">Piloto offline-first • v0.68</p>
       </div>
       <div class="spacer"></div>
       <button id="accountBtn" onclick="accountMenu()" aria-label="Minha conta" title="Minha conta"
@@ -1172,12 +1172,15 @@ const TonicaoRemoteAuth=(()=>{
   function mapMember(uid,m){return {id:uid,name:m.name||m.email||"Usuário",email:m.email||"",username:m.email||uid,role:m.role||"aluno",studentId:m.studentId||"",active:m.active===true,provider:m.provider||"password",picture:m.picture||""}}
   async function memberOf(uid){const d=await F.acad().collection("members").doc(uid).get();return d.exists?mapMember(uid,d.data()):null}
 
+  // v0.68: tira < > " ` dos textos que vão para o banco (as regras recusam esses sinais).
+  const limpo=(v,n)=>String(v??"").replace(/[<>"`]/g,"").slice(0,n);
+  const fotoOk=v=>/^https:\/\/[^\s"'<>`]+$/.test(String(v||""))?String(v).slice(0,500):"";
   async function finishSignIn(fbUser,{provider="password"}={}){
     let m=null;
     try{m=await memberOf(fbUser.uid)}catch(e){if(e.code!=="permission-denied")throw friendly(e)}
     if(!m){
       // primeira vez: fica aguardando aprovação do Professor/Administrador
-      await F.acad().collection("members").doc(fbUser.uid).set({uid:fbUser.uid,name:fbUser.displayName||fbUser.email||"",email:fbUser.email||"",picture:fbUser.photoURL||"",provider,role:"aluno",studentId:"",active:false,createdAt:new Date().toISOString(),...F.meta()});
+      await F.acad().collection("members").doc(fbUser.uid).set({uid:fbUser.uid,name:limpo(fbUser.displayName||fbUser.email||"",120),email:limpo(fbUser.email||"",200),picture:fotoOk(fbUser.photoURL),provider,role:"aluno",studentId:"",active:false,createdAt:new Date().toISOString(),...F.meta()});
       await F.auth.signOut();
       return {pending:true};
     }
@@ -1213,7 +1216,7 @@ const TonicaoRemoteAuth=(()=>{
       const ref=F.acad().collection("members").doc(cred.user.uid);
       const atual=await ref.get();
       if(!atual.exists){
-        await ref.set({uid:cred.user.uid,name,email:mail,picture:"",provider:"password",
+        await ref.set({uid:cred.user.uid,name:limpo(name,120),email:limpo(mail,200),picture:"",provider:"password",
           role:"aluno",studentId:"",active:false,createdAt:new Date().toISOString(),...F.meta()});
       }
     }finally{try{await F.auth.signOut()}catch(e){}}
@@ -1334,13 +1337,13 @@ const TonicaoRemoteAuth=(()=>{
       if(current.status!=="invited")throw new Error("Este convite já foi utilizado ou encerrado.");
       if(Number(current.expiresAtMs||0)>0&&Date.now()>Number(current.expiresAtMs))throw new Error("Este convite venceu. Peça um novo link ao Professor.");
       const patch={status:"awaiting_approval",completedAt:new Date().toISOString(),...F.meta()};
-      for(const k of COMPLETE_FIELDS)patch[k]=k==="stripes"?Number(payload[k]||0):String(payload[k]??"").slice(0,300);
+      for(const k of COMPLETE_FIELDS)patch[k]=k==="stripes"?Number(payload[k]||0):limpo(payload[k],300);
       await ref.update(patch);return getRegistrationInvite(token)
     }catch(e){throw e?.code?friendly(e):e}
   }
   async function submitRegistrationRequest(payload){
     need();const id=randomToken();
-    const req={name:String(payload.name||"").slice(0,120),phone:String(payload.phone||"").slice(0,40),birth:String(payload.birth||"").slice(0,10),graduationTrack:payload.graduationTrack==="kids"?"kids":"adulto",guardianName:String(payload.guardianName||"").slice(0,120),guardianPhone:String(payload.guardianPhone||"").slice(0,40),note:String(payload.note||"").slice(0,300),privacyConsentAt:String(payload.privacyConsentAt||"").slice(0,40),guardianConsentAt:String(payload.guardianConsentAt||"").slice(0,40),status:"pending",source:"self",inviteToken:id,createdAt:new Date().toISOString()};
+    const req={name:limpo(payload.name||"",120),phone:limpo(payload.phone||"",40),birth:limpo(payload.birth||"",10),graduationTrack:payload.graduationTrack==="kids"?"kids":"adulto",guardianName:limpo(payload.guardianName||"",120),guardianPhone:limpo(payload.guardianPhone||"",40),note:limpo(payload.note||"",300),privacyConsentAt:limpo(payload.privacyConsentAt||"",40),guardianConsentAt:limpo(payload.guardianConsentAt||"",40),status:"pending",source:"self",inviteToken:id,createdAt:new Date().toISOString()};
     try{await inv().doc(id).set({...req,...F.meta()});return {request:{...req,id}}}catch(e){throw friendly(e)}
   }
   async function deleteRegistrationInvite(token){
@@ -1952,7 +1955,9 @@ async function applySequenceBonuses(s){
   return total;
 }
 function toast(msg){const el=document.getElementById("toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2300)}
-function studentAvatar(s){return s.photo?`<img src="${s.photo}" alt="">`:`<div class="avatar small-avatar">🥋</div>`}
+function safeImgSrc(v){v=String(v||"");return /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(v)||/^https:\/\/[^\s"'<>`]+$/.test(v)||/^\.\/assets\/[\w.\-]+$/.test(v)?v:""}
+function safeId(v){v=String(v??"");return /^[A-Za-z0-9_\-]{1,128}$/.test(v)?v:""}
+function studentAvatar(s){const src=safeImgSrc(s.photo);return src?`<img src="${esc(src)}" alt="">`:`<div class="avatar small-avatar">🥋</div>`}
 function stopQrCamera(){if(qrTimer){clearTimeout(qrTimer);qrTimer=null}if(qrStream){qrStream.getTracks().forEach(t=>t.stop());qrStream=null}}
 function closeModal(){stopQrCamera();document.getElementById("modal").classList.remove("show");try{window.dispatchEvent(new CustomEvent("tonicao:modal-closed"))}catch(e){}}
 function showModal(html){
@@ -2330,13 +2335,14 @@ function publicBeltOptions(track,current=""){
 async function renderStudentCompletionGate(token){
   const gate=document.getElementById("authGate"),host=document.getElementById("authGateContent");
   gate.classList.add("show");document.body.classList.add("auth-locked");
-  const r=await findInviteByToken(token);
+  token=safeId(token);
+  const r=token?await findInviteByToken(token):null;
   if(!r){
     host.innerHTML=`<h2>Convite de cadastro</h2><div class="notice payment"><strong>Convite indisponível</strong><div class="small">O convite pode ter vencido, já ter sido usado ou o servidor oficial ainda não estar configurado.</div></div>`;
     return false
   }
   if(r.status==="approved"){
-    host.innerHTML=`<h2>✅ Cadastro aprovado</h2><p><strong>${r.name}</strong>, seu cadastro foi confirmado pelo Professor.</p><p class="small muted">Agora você pode entrar no aplicativo com a conta disponibilizada pela academia ou usar a opção Google quando estiver configurada.</p><button class="btn primary full" onclick="clearCompletionLink()">Ir para o login</button>`;
+    host.innerHTML=`<h2>✅ Cadastro aprovado</h2><p><strong>${esc(r.name)}</strong>, seu cadastro foi confirmado pelo Professor.</p><p class="small muted">Agora você pode entrar no aplicativo com a conta disponibilizada pela academia ou usar a opção Google quando estiver configurada.</p><button class="btn primary full" onclick="clearCompletionLink()">Ir para o login</button>`;
     return false
   }
   if(r.status==="rejected"){
@@ -2348,33 +2354,33 @@ async function renderStudentCompletionGate(token){
     return false
   }
   if(["awaiting_approval","pending"].includes(r.status)){
-    host.innerHTML=`<h2>Cadastro enviado</h2><div class="notice grade"><strong>⏳ Aguardando confirmação do Professor</strong><div class="small">Seus dados já foram enviados. O Professor precisa apenas confirmar.</div></div><p><strong>${r.name}</strong><br>${r.phone||""}</p><button class="btn secondary full" onclick="refreshCompletionStatus('${token}')">Atualizar status</button>`;
+    host.innerHTML=`<h2>Cadastro enviado</h2><div class="notice grade"><strong>⏳ Aguardando confirmação do Professor</strong><div class="small">Seus dados já foram enviados. O Professor precisa apenas confirmar.</div></div><p><strong>${esc(r.name)}</strong><br>${esc(r.phone||"")}</p><button class="btn secondary full" onclick="refreshCompletionStatus('${token}')">Atualizar status</button>`;
     return false
   }
 
   const track=r.graduationTrack||"adulto";
   host.innerHTML=`<h2>Complete seu cadastro</h2>
     <p class="muted">O Professor já iniciou seu cadastro. Agora complete seus dados e envie para confirmação.</p>
-    <div class="field"><label>Nome completo</label><input id="icName" value="${r.name||""}"></div>
-    <div class="field"><label>Telefone / WhatsApp</label><input id="icPhone" inputmode="tel" value="${r.phone||""}"></div>
-    <div class="field"><label>E-mail</label><input id="icEmail" type="email" value="${r.email||""}" placeholder="seu@email.com">
+    <div class="field"><label>Nome completo</label><input id="icName" value="${esc(r.name||"")}"></div>
+    <div class="field"><label>Telefone / WhatsApp</label><input id="icPhone" inputmode="tel" value="${esc(r.phone||"")}"></div>
+    <div class="field"><label>E-mail</label><input id="icEmail" type="email" value="${esc(r.email||"")}" placeholder="seu@email.com">
       <p class="small muted" style="margin-top:6px">É com este e-mail que você vai entrar no aplicativo. No Kids, use o e-mail do responsável.</p></div>
     <div class="field"><label>Crie sua senha</label><input id="icPass" type="password" autocomplete="new-password"></div>
     <div class="field"><label>Repita a senha</label><input id="icPass2" type="password" autocomplete="new-password"></div>
     <div class="field"><label>Dica para lembrar <span class="small muted">(opcional)</span></label>
       <input id="icHint" maxlength="60" placeholder="Ex.: nome do meu primeiro cachorro">
       <p class="small muted" style="margin-top:6px">Fica guardada só neste celular, e aparece na tela de entrada se você esquecer. <b>Não escreva a senha aqui.</b></p></div>
-    <div class="field"><label>Data de nascimento</label><input id="icBirth" type="date" value="${r.birth||""}"></div>
+    <div class="field"><label>Data de nascimento</label><input id="icBirth" type="date" value="${esc(r.birth||"")}"></div>
     <div class="field"><label>Trilha</label><select id="icTrack" onchange="updateCompletionBelts()"><option value="adulto" ${track==="adulto"?"selected":""}>Adulto</option><option value="kids" ${track==="kids"?"selected":""}>Kids</option></select></div>
     <div class="field"><label>Faixa atual</label><select id="icBelt">${publicBeltOptions(track,r.belt||"Branca")}</select></div>
     <div class="field"><label>Graus</label><input id="icStripes" type="number" min="0" max="4" value="${r.stripes||0}"></div>
     <div id="guardianFields" style="${track==="kids"?"":"display:none"}">
-      <div class="field"><label>Nome do responsável</label><input id="icGuardianName" value="${r.guardianName||""}"></div>
-      <div class="field"><label>Telefone do responsável</label><input id="icGuardianPhone" inputmode="tel" value="${r.guardianPhone||""}"></div>
+      <div class="field"><label>Nome do responsável</label><input id="icGuardianName" value="${esc(r.guardianName||"")}"></div>
+      <div class="field"><label>Telefone do responsável</label><input id="icGuardianPhone" inputmode="tel" value="${esc(r.guardianPhone||"")}"></div>
     </div>
-    <div class="field"><label>Contato de emergência</label><input id="icEmergencyName" value="${r.emergencyName||""}" placeholder="Nome"></div>
-    <div class="field"><label>Telefone de emergência</label><input id="icEmergencyPhone" inputmode="tel" value="${r.emergencyPhone||""}"></div>
-    <div class="field"><label>Observação</label><textarea id="icNote" placeholder="Alguma informação importante para o Professor">${r.note||""}</textarea></div>
+    <div class="field"><label>Contato de emergência</label><input id="icEmergencyName" value="${esc(r.emergencyName||"")}" placeholder="Nome"></div>
+    <div class="field"><label>Telefone de emergência</label><input id="icEmergencyPhone" inputmode="tel" value="${esc(r.emergencyPhone||"")}"></div>
+    <div class="field"><label>Observação</label><textarea id="icNote" placeholder="Alguma informação importante para o Professor">${esc(r.note||"")}</textarea></div>
     <label class="notice" style="display:block"><input id="icPrivacyConsent" type="checkbox" style="margin-right:8px"> Autorizo o uso destes dados para cadastro, comunicação, presença, graduação e gestão da academia, conforme a política de privacidade.</label>
     <button class="btn primary full" onclick="submitInvitedStudentCompletion('${token}')">Enviar para confirmação do Professor</button>`;
   return false
@@ -2731,13 +2737,13 @@ async function renderProfessorHome(){
       </div>
     </div>
 
-    ${birthdays.map(s=>`<div class="notice birthday"><strong>🎂 ${s.name}</strong><div class="small">Aniversariante de hoje.</div><div class="actions"><button class="btn secondary" onclick="birthdayMessage('${s.id}')">Mensagem de parabéns</button></div></div>`).join("")}
+    ${birthdays.map(s=>`<div class="notice birthday"><strong>🎂 ${esc(s.name)}</strong><div class="small">Aniversariante de hoje.</div><div class="actions"><button class="btn secondary" onclick="birthdayMessage('${s.id}')">Mensagem de parabéns</button></div></div>`).join("")}
 
     ${scheduled.length?`<div class="section-title"><h2>📅 Próximas avaliações</h2><button class="btn secondary" onclick="goPage('graduation')">Abrir graduações</button></div><div class="list">${scheduled.slice(0,4).map(a=>{const s=students.find(x=>x.id===a.studentId);return `<div class="list-item"><div class="icon">🥋</div><div><strong>${s?.name||"Aluno"}</strong><span class="small muted">${examWhenText(a)}</span></div></div>`}).join("")}</div>`:""}
 
     <div class="section-title"><h2>🏆 Destaques anuais</h2><button class="btn secondary" onclick="goPage('more');renderMore('ranking')">Ranking completo</button></div>
     <div class="list">${top.map((s,i)=>`
-      <div class="list-item rank"><div class="pos">${i+1}º</div><div><strong>${s.name}</strong><span class="small muted">${s.belt} • ${s.stripes||0} grau(s)</span></div><strong>${s.points||0} pts</strong></div>
+      <div class="list-item rank"><div class="pos">${i+1}º</div><div><strong>${esc(s.name)}</strong><span class="small muted">${s.belt} • ${s.stripes||0} grau(s)</span></div><strong>${s.points||0} pts</strong></div>
     `).join("")}</div>
   `;
 }
@@ -2746,7 +2752,7 @@ async function renderStudentHome(){
   const s=await getCurrentStudent();
   if(!s){document.getElementById("home").innerHTML=`<div class="card"><h3>Nenhum aluno vinculado</h3><p class="muted">Peça ao Administrador para vincular esta conta à ficha correta.</p></div>`;return}
   const settings=await getSettings(),progress=Math.min(100,Math.round(((s.classesInBelt||0)/(s.targetClasses||1))*100));
-  document.getElementById("home").innerHTML=`<div class="hero"><div class="hero-row">${studentAvatar(s)}<div><h2>${s.name}</h2><p>${settings.academyName||"Tonicão Team"} • ${settings.unitName||"Sul da Ilha"}</p></div></div><div class="belt">${s.belt} • ${s.stripes} grau(s) • ${TRACK_LABEL[s.graduationTrack||"adulto"]}</div></div>
+  document.getElementById("home").innerHTML=`<div class="hero"><div class="hero-row">${studentAvatar(s)}<div><h2>${esc(s.name)}</h2><p>${settings.academyName||"Tonicão Team"} • ${settings.unitName||"Sul da Ilha"}</p></div></div><div class="belt">${s.belt} • ${s.stripes} grau(s) • ${TRACK_LABEL[s.graduationTrack||"adulto"]}</div></div>
   <div class="grid"><div class="card"><div class="muted small">Treinos na faixa</div><div class="kpi">${s.classesInBelt||0}</div></div><div class="card"><div class="muted small">Sequência</div><div class="kpi">🔥 ${s.streak||0}</div></div><div class="card"><div class="muted small">Pontos</div><div class="kpi">${s.points||0}</div></div><div class="card"><div class="muted small">Progresso</div><div class="kpi">${progress}%</div></div></div>
   <div class="card"><h3>Referência para avaliação</h3><div class="progress"><span style="width:${progress}%"></span></div><p class="small muted">Presença e tempo são referências. A graduação é sempre decisão do professor.</p></div>`
 }
@@ -2758,7 +2764,7 @@ async function renderCheckin(){
   }
   const att=await getAttendance();
   document.getElementById("checkin").innerHTML=`<div class="section-title"><h2>Check-in do treino</h2><span class="pill green">${att.filter(a=>a.date===todayISO()&&a.status==="approved").length} presente(s)</span></div>${session?`<div class="card session-card"><div class="small muted">AULA ABERTA</div><h3>${session.title}</h3><div id="sessionQr" class="qr-host"></div><div class="session-code">${session.code}</div><p class="small muted">O aluno pode ler este QR com o próprio celular ou digitar o código.</p><div class="actions"><button class="btn danger" onclick="closeClassSession('${session.id}')">Encerrar</button><button class="btn secondary" onclick="copySessionCode('${session.code}')">Copiar código</button></div></div>`:`<details class="card"><summary style="cursor:pointer;font-weight:700">➕ Aula avulsa</summary><p class="small muted" style="margin-top:8px">Só para treino fora da grade (aberto, seminário, reposição). As turmas do dia se abrem em <strong>Abrir aula</strong>, lá em cima.</p><div class="field"><label>Nome da aula</label><input id="classTitle" value="Treino avulso ${new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}"></div><div class="field"><label>Validade</label><select id="classDuration"><option value="60">1 hora</option><option value="90" selected>1h30</option><option value="120">2 horas</option></select></div><button class="btn primary full" onclick="openClassSession()">Abrir aula avulsa e gerar QR</button></details>`}
-  <div class="section-title"><h2>Presença manual</h2></div><div class="list">${students.map(s=>`<div class="list-item student-row">${studentAvatar(s)}<div class="meta"><strong>${s.name}</strong><span class="small muted">${s.belt} • ${s.stripes} grau(s) • ${TRACK_LABEL[s.graduationTrack||"adulto"]}</span></div><button class="btn primary" onclick="profCheckin('${s.id}')">Presente</button></div>`).join("")}</div>`;
+  <div class="section-title"><h2>Presença manual</h2></div><div class="list">${students.map(s=>`<div class="list-item student-row">${studentAvatar(s)}<div class="meta"><strong>${esc(s.name)}</strong><span class="small muted">${s.belt} • ${s.stripes} grau(s) • ${TRACK_LABEL[s.graduationTrack||"adulto"]}</span></div><button class="btn primary" onclick="profCheckin('${s.id}')">Presente</button></div>`).join("")}</div>`;
   if(session)setTimeout(()=>drawSessionQR(session),0);
 }
 async function openClassSession(){if(!(await guard("attendance")))return;const title=document.getElementById("classTitle")?.value?.trim()||"Treino de Jiu-Jitsu",duration=+(document.getElementById("classDuration")?.value||90),now=new Date(),exp=new Date(now.getTime()+duration*60000),cur=activeSession(await getSessions());if(cur)await closeClassSession(cur.id,true);await DB.put("classSessions",{id:uid("cls"),title,code:sixDigitCode(),date:todayISO(),startTime:now.toTimeString().slice(0,5),createdAt:now.toISOString(),expiresAt:exp.toISOString(),status:"open"});toast("Aula aberta e QR gerado.");renderAll()}
@@ -2822,19 +2828,19 @@ async function renderStudents(){
     <div class="section-title"><h2>Alunos</h2>${professor?`<div class="actions"><button class="btn secondary" onclick="shareSelfRegistrationLink()">📩 Aluno preenche</button><button class="btn primary" onclick="newStudentModal()">✍️ Eu cadastro</button></div>`:`<span class="pill">Somente leitura</span>`}</div>
 
     ${ready.length?`<div class="section-title"><h2>✓ Aguardando confirmação</h2><span class="pill amber">${ready.length}</span></div>
-    <div class="list">${ready.map(r=>`<div class="card request-card ready-approval">
-      <div class="request-head"><div><strong>${r.name}</strong><div class="small muted">${r.phone||""}${r.birth?` • ${fmtDate(r.birth)}`:""} • ${TRACK_LABEL[r.graduationTrack||"adulto"]} • ${r.belt||"Branca"} ${r.stripes||0} grau(s)</div></div><span class="pill green">Aluno concluiu</span></div>
-      ${r.email?`<div class="small">E-mail: ${r.email}</div>`:""}${r.guardianName?`<div class="small">Responsável: ${r.guardianName} • ${r.guardianPhone||""}</div>`:""}${r.emergencyName?`<div class="small">Emergência: ${r.emergencyName} • ${r.emergencyPhone||""}</div>`:""}${r.note?`<p class="small">${r.note}</p>`:""}
-      ${professor?`<button class="btn green full" onclick="approveRegistrationRequest('${r.id}')">✓ Confirmar cadastro</button><button class="btn secondary full" style="margin-top:8px" onclick="rejectRegistrationRequest('${r.id}')">Recusar</button>`:`<div class="small muted">Somente o Professor confirma.</div>`}
+    <div class="list">${ready.filter(r=>safeId(r.id)).map(r=>`<div class="card request-card ready-approval">
+      <div class="request-head"><div><strong>${esc(r.name)}</strong><div class="small muted">${esc(r.phone||"")}${r.birth?` • ${fmtDate(r.birth)}`:""} • ${TRACK_LABEL[r.graduationTrack]||"Adulto"} • ${esc(r.belt||"Branca")} ${Number(r.stripes)||0} grau(s)</div></div><span class="pill green">Aluno concluiu</span></div>
+      ${r.email?`<div class="small">E-mail: ${esc(r.email)}</div>`:""}${r.guardianName?`<div class="small">Responsável: ${esc(r.guardianName)} • ${esc(r.guardianPhone||"")}</div>`:""}${r.emergencyName?`<div class="small">Emergência: ${esc(r.emergencyName)} • ${esc(r.emergencyPhone||"")}</div>`:""}${r.note?`<p class="small">${esc(r.note)}</p>`:""}
+      ${professor?`<button class="btn green full" onclick="approveRegistrationRequest('${safeId(r.id)}')">✓ Confirmar cadastro</button><button class="btn secondary full" style="margin-top:8px" onclick="rejectRegistrationRequest('${safeId(r.id)}')">Recusar</button>`:`<div class="small muted">Somente o Professor confirma.</div>`}
     </div>`).join("")}</div>`:""}
 
     ${invited.length?`<div class="section-title"><h2>Convites enviados</h2><span class="pill">${invited.length}</span></div>
-    <div class="list">${invited.map(r=>`<div class="list-item"><div class="icon">📲</div><div style="flex:1"><strong>${r.name}</strong><div class="small muted">${r.phone||""} • aguardando o aluno completar</div></div>${professor?`<button class="mini-btn" onclick="shareRegistrationInvite('${r.id}')">Reenviar</button><button class="mini-btn" title="Excluir convite" onclick="cancelInviteV033('${r.id}')">🗑️</button>`:""}</div>`).join("")}</div>`:""}
+    <div class="list">${invited.filter(r=>safeId(r.id)).map(r=>`<div class="list-item"><div class="icon">📲</div><div style="flex:1"><strong>${esc(r.name)}</strong><div class="small muted">${esc(r.phone||"")} • aguardando o aluno completar</div></div>${professor?`<button class="mini-btn" onclick="shareRegistrationInvite('${safeId(r.id)}')">Reenviar</button><button class="mini-btn" title="Excluir convite" onclick="cancelInviteV033('${safeId(r.id)}')">🗑️</button>`:""}</div>`).join("")}</div>`:""}
 
     <div class="section-title"><h2>Alunos ativos</h2><span class="pill">${students.length}</span></div>
-    <div class="list">${students.map(s=>`<div class="list-item student-row" onclick="studentDetails('${s.id}')">${studentAvatar(s)}<div class="meta"><strong>${s.name}</strong><span class="small muted">${s.belt} • ${s.stripes} grau(s) • ${s.phone||"sem telefone"} • ${s.payment}</span></div><span>›</span></div>`).join("")}</div>`
+    <div class="list">${students.map(s=>`<div class="list-item student-row" onclick="studentDetails('${safeId(s.id)}')">${studentAvatar(s)}<div class="meta"><strong>${esc(s.name)}</strong><span class="small muted">${esc(s.belt)} • ${Number(s.stripes)||0} grau(s) • ${esc(s.phone||"sem telefone")} • ${esc(s.payment)}</span></div><span>›</span></div>`).join("")}</div>`
 }
-function studentCard(s,compact=false){return `<div class="card"><div class="student-row">${studentAvatar(s)}<div class="meta"><strong>${s.name}</strong><span class="small muted">${s.belt} • ${s.stripes} grau(s)</span></div></div><div class="grid" style="margin-top:14px"><div><span class="small muted">Nascimento</span><strong>${fmtDate(s.birth)}</strong></div><div><span class="small muted">Telefone</span><strong>${s.phone||"-"}</strong></div><div><span class="small muted">Vencimento</span><strong>Dia ${s.dueDay||"-"}</strong></div>${s.email?`<div class="wide"><span class="small muted">E-mail de acesso</span><strong>${esc(s.email)}</strong></div>`:`<div class="wide"><span class="small muted">E-mail de acesso</span><strong class="muted">não informado</strong></div>`}</div>${compact?"":`<div class="actions"><button class="btn secondary" onclick="photoModal('${s.id}')">📷 Foto</button><button class="btn secondary" onclick="gradingAction('${s.id}')">🥋 Graduação</button><button class="btn secondary" onclick="editStudentTrackModal('${s.id}')">🎯 Trilha/Faixa</button><button class="btn secondary" onclick="quickInvite('${s.id}')">🔗 Convite</button></div>`}</div>`}
+function studentCard(s,compact=false){return `<div class="card"><div class="student-row">${studentAvatar(s)}<div class="meta"><strong>${esc(s.name)}</strong><span class="small muted">${s.belt} • ${s.stripes} grau(s)</span></div></div><div class="grid" style="margin-top:14px"><div><span class="small muted">Nascimento</span><strong>${fmtDate(s.birth)}</strong></div><div><span class="small muted">Telefone</span><strong>${s.phone||"-"}</strong></div><div><span class="small muted">Vencimento</span><strong>Dia ${s.dueDay||"-"}</strong></div>${s.email?`<div class="wide"><span class="small muted">E-mail de acesso</span><strong>${esc(s.email)}</strong></div>`:`<div class="wide"><span class="small muted">E-mail de acesso</span><strong class="muted">não informado</strong></div>`}</div>${compact?"":`<div class="actions"><button class="btn secondary" onclick="photoModal('${s.id}')">📷 Foto</button><button class="btn secondary" onclick="gradingAction('${s.id}')">🥋 Graduação</button><button class="btn secondary" onclick="editStudentTrackModal('${s.id}')">🎯 Trilha/Faixa</button><button class="btn secondary" onclick="quickInvite('${s.id}')">🔗 Convite</button></div>`}</div>`}
 function newStudentModal(){
   showModal(`<h3>✍️ Cadastrar aluno</h3>
     <p class="small muted">Com telefone, o aluno recebe o link e completa o cadastro sozinho. Sem telefone, a ficha é criada do mesmo jeito e você cuida de tudo por aqui.</p>
@@ -2952,7 +2958,7 @@ async function saveNewStudent(){
   await DB.put("students",student);
   closeModal();await TonicaoAuth.audit("student.create","Aluno cadastrado",student.id,{graduationTrack,phone:student.phone});toast("Aluno cadastrado.");await renderAll();if(student.phone)setTimeout(()=>quickInvite(student.id),120)
 }
-async function studentDetails(id){const s=await DB.getOne("students",id);showModal(`<h3>${s.name}</h3>${studentCard(s)}<div class="section-title"><h2>Situação</h2></div><div class="pill ${s.payment==="liberado"?"green":s.payment==="pendente"?"red":"amber"}">Pagamento: ${s.payment}</div><div class="actions"><button class="btn green" onclick="setPayment('${s.id}','liberado');closeModal()">Liberar</button><button class="btn secondary" onclick="setPayment('${s.id}','pendente');closeModal()">Pendente</button></div><button class="btn secondary full" style="margin-top:14px" onclick="closeModal()">Fechar</button>`)}
+async function studentDetails(id){const s=await DB.getOne("students",id);showModal(`<h3>${esc(s.name)}</h3>${studentCard(s)}<div class="section-title"><h2>Situação</h2></div><div class="pill ${s.payment==="liberado"?"green":s.payment==="pendente"?"red":"amber"}">Pagamento: ${s.payment}</div><div class="actions"><button class="btn green" onclick="setPayment('${s.id}','liberado');closeModal()">Liberar</button><button class="btn secondary" onclick="setPayment('${s.id}','pendente');closeModal()">Pendente</button></div><button class="btn secondary full" style="margin-top:14px" onclick="closeModal()">Fechar</button>`)}
 async function setPayment(id,status){
   await TonicaoAuth.requirePerm("payments");
   const s=await DB.getOne("students",id),before=s.payment;s.payment=status;await DB.put("students",s);
@@ -2973,7 +2979,7 @@ async function birthdayMessage(id){const s=await DB.getOne("students",id),msg=`F
 async function editStudentTrackModal(id){
   const s=await DB.getOne("students",id);
   const track=s.graduationTrack||"adulto";
-  showModal(`<h3>Trilha e faixa</h3><p><strong>${s.name}</strong></p>
+  showModal(`<h3>Trilha e faixa</h3><p><strong>${esc(s.name)}</strong></p>
     <div class="field"><label>Trilha</label><select id="esTrack" onchange="updateEditStudentBelts('${s.belt}')"><option value="adulto" ${track==="adulto"?"selected":""}>Adulto</option><option value="kids" ${track==="kids"?"selected":""}>Kids</option></select></div>
     <div class="field"><label>Faixa</label><select id="esBelt"></select></div>
     <div class="field"><label>Graus</label><input id="esStripes" type="number" min="0" max="4" value="${s.stripes||0}"></div>
@@ -3035,7 +3041,7 @@ function examWhenText(a){if(!a?.examDate)return "Sem data agendada";return `${fm
 async function scheduleExamModal(assignmentId){
   await TonicaoAuth.requirePerm("manage_graduation");
   const a=await DB.getOne("gradingAssignments",assignmentId),s=await DB.getOne("students",a.studentId),p=await DB.getOne("gradingPlans",a.planId);
-  showModal(`<h3>Agendar avaliação</h3><p><strong>${s.name}</strong><br><span class="small muted">${p?.name||"Plano de graduação"}</span></p><div class="field"><label>Data</label><input id="examDate" type="date" value="${a.examDate||todayISO()}"></div><div class="field"><label>Horário</label><input id="examTime" type="time" value="${a.examTime||""}"></div><div class="field"><label>Local</label><input id="examLocation" value="${a.examLocation||"CT / Tatame"}"></div><div class="field"><label>Observação para o aluno</label><textarea id="examPublicNote">${a.examPublicNote||""}</textarea></div><button class="btn primary full" onclick="saveExamSchedule('${assignmentId}')">Salvar agendamento</button>`)
+  showModal(`<h3>Agendar avaliação</h3><p><strong>${esc(s.name)}</strong><br><span class="small muted">${p?.name||"Plano de graduação"}</span></p><div class="field"><label>Data</label><input id="examDate" type="date" value="${a.examDate||todayISO()}"></div><div class="field"><label>Horário</label><input id="examTime" type="time" value="${a.examTime||""}"></div><div class="field"><label>Local</label><input id="examLocation" value="${a.examLocation||"CT / Tatame"}"></div><div class="field"><label>Observação para o aluno</label><textarea id="examPublicNote">${a.examPublicNote||""}</textarea></div><button class="btn primary full" onclick="saveExamSchedule('${assignmentId}')">Salvar agendamento</button>`)
 }
 async function saveExamSchedule(assignmentId){if(!(await guard("manage_graduation")))return;
   const a=await DB.getOne("gradingAssignments",assignmentId);a.examDate=document.getElementById("examDate").value;a.examTime=document.getElementById("examTime").value;a.examLocation=document.getElementById("examLocation").value.trim();a.examPublicNote=document.getElementById("examPublicNote").value.trim();a.status="prova_agendada";a.scheduledAt=new Date().toISOString();await DB.put("gradingAssignments",a);await TonicaoAuth.audit("grading.schedule","Avaliação de graduação agendada",a.studentId,{assignmentId,date:a.examDate});closeModal();toast("Avaliação agendada.");renderAll()
@@ -3044,7 +3050,7 @@ async function evaluateExamModal(assignmentId){
   await TonicaoAuth.requirePerm("manage_graduation");
   const a=await DB.getOne("gradingAssignments",assignmentId),s=await DB.getOne("students",a.studentId),p=await DB.getOne("gradingPlans",a.planId),ev=a.evaluation||{items:{}};
   const row=(key,label)=>`<div class="evaluation-item"><div><strong>${label}</strong></div><select id="eval-${key}"><option value="pending" ${(ev.items[key]||"pending")==="pending"?"selected":""}>Não avaliado</option><option value="ok" ${ev.items[key]==="ok"?"selected":""}>✓ OK</option><option value="review" ${ev.items[key]==="review"?"selected":""}>Rever</option></select></div>`;
-  showModal(`<h3>Avaliação de graduação</h3><p><strong>${s.name}</strong><br><span class="small muted">${p.name} • ${examWhenText(a)}</span></p><div class="section-title"><h2>Prático</h2></div><div class="evaluation-list">${p.practical.map((x,i)=>row("p"+i,x)).join("")}</div><div class="section-title"><h2>Teórico</h2></div><div class="evaluation-list">${p.theory.map((x,i)=>row("t"+i,x)).join("")}</div><div class="field"><label>Resultado do professor</label><select id="evalOverall"><option value="draft" ${!ev.overall||ev.overall==="draft"?"selected":""}>Salvar como rascunho</option><option value="approved" ${ev.overall==="approved"?"selected":""}>Aprovado</option><option value="review" ${ev.overall==="review"?"selected":""}>Reavaliar depois</option></select></div><div class="field"><label>Observação visível ao aluno</label><textarea id="evalPublic">${ev.publicNote||""}</textarea></div><div class="field"><label>Observação privada do professor</label><textarea id="evalPrivate">${ev.privateNote||""}</textarea></div><button class="btn primary full" onclick="saveExamEvaluation('${assignmentId}')">Salvar avaliação</button>`)
+  showModal(`<h3>Avaliação de graduação</h3><p><strong>${esc(s.name)}</strong><br><span class="small muted">${p.name} • ${examWhenText(a)}</span></p><div class="section-title"><h2>Prático</h2></div><div class="evaluation-list">${p.practical.map((x,i)=>row("p"+i,x)).join("")}</div><div class="section-title"><h2>Teórico</h2></div><div class="evaluation-list">${p.theory.map((x,i)=>row("t"+i,x)).join("")}</div><div class="field"><label>Resultado do professor</label><select id="evalOverall"><option value="draft" ${!ev.overall||ev.overall==="draft"?"selected":""}>Salvar como rascunho</option><option value="approved" ${ev.overall==="approved"?"selected":""}>Aprovado</option><option value="review" ${ev.overall==="review"?"selected":""}>Reavaliar depois</option></select></div><div class="field"><label>Observação visível ao aluno</label><textarea id="evalPublic">${ev.publicNote||""}</textarea></div><div class="field"><label>Observação privada do professor</label><textarea id="evalPrivate">${ev.privateNote||""}</textarea></div><button class="btn primary full" onclick="saveExamEvaluation('${assignmentId}')">Salvar avaliação</button>`)
 }
 async function saveExamEvaluation(assignmentId){if(!(await guard("manage_graduation")))return;
   const a=await DB.getOne("gradingAssignments",assignmentId),p=await DB.getOne("gradingPlans",a.planId),me=await TonicaoAuth.currentUser(),items={};p.practical.forEach((_,i)=>items["p"+i]=document.getElementById("eval-p"+i).value);p.theory.forEach((_,i)=>items["t"+i]=document.getElementById("eval-t"+i).value);const overall=document.getElementById("evalOverall").value;a.evaluation={items,overall,publicNote:document.getElementById("evalPublic").value.trim(),privateNote:document.getElementById("evalPrivate").value.trim(),evaluatedAt:new Date().toISOString(),evaluatedBy:me?.name||"Professor"};a.status=overall==="approved"?"aprovado":overall==="review"?"revisar":"prova_realizada";await DB.put("gradingAssignments",a);await TonicaoAuth.audit("grading.evaluate","Avaliação de graduação registrada",a.studentId,{assignmentId,overall});closeModal();toast(overall==="approved"?"Avaliação aprovada. A graduação ainda precisa ser confirmada pelo professor.":overall==="review"?"Marcado para reavaliação.":"Rascunho da avaliação salvo.");renderAll()
@@ -3058,7 +3064,7 @@ async function completeGraduationModal(studentId){
   const track=s.graduationTrack||"adulto";
   const suggested=nextBelt(s.belt,track);
   showModal(`<h3>Confirmar graduação</h3>
-    <p><strong>${s.name}</strong></p><p class="small muted">Trilha: ${TRACK_LABEL[track]||track}${active?` • ${gradingAssignmentStatus(active)}`:""}</p>${evaluationWarning}
+    <p><strong>${esc(s.name)}</strong></p><p class="small muted">Trilha: ${TRACK_LABEL[track]||track}${active?` • ${gradingAssignmentStatus(active)}`:""}</p>${evaluationWarning}
     <div class="field"><label>Tipo</label>
       <select id="gradType"><option value="faixa">Troca de faixa</option><option value="grau">Novo grau</option></select>
     </div>
@@ -3108,7 +3114,7 @@ async function renderGraduation(){
   const activeAssignments=assignments.filter(a=>a.status!=="graduado").sort((a,b)=>String(a.examDate||"9999").localeCompare(String(b.examDate||"9999")));
   const assignmentCards=(await Promise.all(activeAssignments.map(async a=>({a,s:await DB.getOne("students",a.studentId),p:await DB.getOne("gradingPlans",a.planId)})))).filter(x=>x.s&&x.p);
   const eligible=students.filter(s=>s.stripes>=4&&nextBelt(s.belt,s.graduationTrack||"adulto")!==s.belt);const rows=await Promise.all(eligible.map(async s=>({student:s,plan:await recommendedPlanForStudent(s)})));
-  document.getElementById("graduation").innerHTML=`<div class="section-title"><h2>Preparações e provas</h2><span class="pill">${assignmentCards.length}</span></div><div class="list">${assignmentCards.map(({a,s,p})=>`<div class="card exam-workflow-card"><div class="student-row">${studentAvatar(s)}<div class="meta"><strong>${s.name}</strong><span class="small muted">${p.name}</span></div><span class="pill ${gradingStatusClass(a)}">${gradingAssignmentStatus(a)}</span></div><p class="small muted" style="margin:10px 0">${examWhenText(a)}</p>${a.evaluation?.overall?`<div class="small"><strong>Resultado:</strong> ${a.evaluation.overall==="approved"?"Aprovado":a.evaluation.overall==="review"?"Reavaliar":"Rascunho"}</div>`:""}<div class="actions"><button class="btn secondary" onclick="scheduleExamModal('${a.id}')">📅 Agendar</button><button class="btn primary" onclick="evaluateExamModal('${a.id}')">📝 Avaliar</button>${a.status==="aprovado"?`<button class="btn green" onclick="completeGraduationModal('${s.id}')">Confirmar graduação</button>`:""}</div></div>`).join("")||`<div class="empty">Nenhuma preparação liberada ainda.</div>`}</div><div class="section-title"><h2>Elegíveis para avaliação</h2></div><div class="list">${rows.map(({student:s,plan})=>{const r=reminders.find(x=>x.studentId===s.id&&x.status==="active"),has=activeAssignments.some(a=>a.studentId===s.id);return `<div class="list-item"><div class="icon">🥋</div><div style="flex:1"><strong>${s.name}</strong><div class="small muted">${s.belt} • ${s.stripes} graus • ${s.classesInBelt} treinos • ${TRACK_LABEL[s.graduationTrack||"adulto"]}</div><div class="small muted" style="margin-top:4px">Plano sugerido: <strong>${plan?.name||"Sem plano"}</strong></div>${r?(r.mode==="date"?`<div class="pill ${r.date<=todayISO()?"green":"amber"}" style="margin-top:8px">${r.date<=todayISO()?"Reavaliar agora":`Reavaliar em ${esc(fmtDate(r.date))}`}</div>`:`<div class="pill ${r.remaining<=0?"green":"amber"}" style="margin-top:8px">${r.remaining<=0?"Reavaliar agora":`Reavaliar após ${r.remaining} aula(s)`}</div>`):`<div class="pill green" style="margin-top:8px">Elegível para avaliação</div>`}<div class="actions">${has?`<button class="btn secondary" disabled>Preparação já liberada</button>`:`<button class="btn primary" onclick="releaseExam('${s.id}')">Liberar preparação</button>`}<button class="btn secondary" onclick="deferGrading('${s.id}')">Reavaliar depois</button><button class="btn green" onclick="completeGraduationModal('${s.id}')">Confirmar graduação</button></div></div></div>`}).join("")||`<div class="empty">Nenhum aluno próximo de troca de faixa.</div>`}</div><div class="section-title"><h2>Planos de graduação</h2><button class="btn primary" onclick="planEditorModal()">+ Novo plano</button></div><div class="list">${plans.map(plan=>formatPlanCard(plan)).join("")}</div>`
+  document.getElementById("graduation").innerHTML=`<div class="section-title"><h2>Preparações e provas</h2><span class="pill">${assignmentCards.length}</span></div><div class="list">${assignmentCards.map(({a,s,p})=>`<div class="card exam-workflow-card"><div class="student-row">${studentAvatar(s)}<div class="meta"><strong>${esc(s.name)}</strong><span class="small muted">${p.name}</span></div><span class="pill ${gradingStatusClass(a)}">${gradingAssignmentStatus(a)}</span></div><p class="small muted" style="margin:10px 0">${examWhenText(a)}</p>${a.evaluation?.overall?`<div class="small"><strong>Resultado:</strong> ${a.evaluation.overall==="approved"?"Aprovado":a.evaluation.overall==="review"?"Reavaliar":"Rascunho"}</div>`:""}<div class="actions"><button class="btn secondary" onclick="scheduleExamModal('${a.id}')">📅 Agendar</button><button class="btn primary" onclick="evaluateExamModal('${a.id}')">📝 Avaliar</button>${a.status==="aprovado"?`<button class="btn green" onclick="completeGraduationModal('${s.id}')">Confirmar graduação</button>`:""}</div></div>`).join("")||`<div class="empty">Nenhuma preparação liberada ainda.</div>`}</div><div class="section-title"><h2>Elegíveis para avaliação</h2></div><div class="list">${rows.map(({student:s,plan})=>{const r=reminders.find(x=>x.studentId===s.id&&x.status==="active"),has=activeAssignments.some(a=>a.studentId===s.id);return `<div class="list-item"><div class="icon">🥋</div><div style="flex:1"><strong>${esc(s.name)}</strong><div class="small muted">${s.belt} • ${s.stripes} graus • ${s.classesInBelt} treinos • ${TRACK_LABEL[s.graduationTrack||"adulto"]}</div><div class="small muted" style="margin-top:4px">Plano sugerido: <strong>${plan?.name||"Sem plano"}</strong></div>${r?(r.mode==="date"?`<div class="pill ${r.date<=todayISO()?"green":"amber"}" style="margin-top:8px">${r.date<=todayISO()?"Reavaliar agora":`Reavaliar em ${esc(fmtDate(r.date))}`}</div>`:`<div class="pill ${r.remaining<=0?"green":"amber"}" style="margin-top:8px">${r.remaining<=0?"Reavaliar agora":`Reavaliar após ${r.remaining} aula(s)`}</div>`):`<div class="pill green" style="margin-top:8px">Elegível para avaliação</div>`}<div class="actions">${has?`<button class="btn secondary" disabled>Preparação já liberada</button>`:`<button class="btn primary" onclick="releaseExam('${s.id}')">Liberar preparação</button>`}<button class="btn secondary" onclick="deferGrading('${s.id}')">Reavaliar depois</button><button class="btn green" onclick="completeGraduationModal('${s.id}')">Confirmar graduação</button></div></div></div>`}).join("")||`<div class="empty">Nenhum aluno próximo de troca de faixa.</div>`}</div><div class="section-title"><h2>Planos de graduação</h2><button class="btn primary" onclick="planEditorModal()">+ Novo plano</button></div><div class="list">${plans.map(plan=>formatPlanCard(plan)).join("")}</div>`
 }
 
 async function deferGrading(studentId){
@@ -3143,7 +3149,7 @@ async function renderStudentGraduationHistory(studentId){
   const host=document.getElementById("studentGradHistory");if(!host)return;const hist=await getGraduationHistoryFor(studentId);host.innerHTML=hist.length?hist.map(h=>`<div class="history-line"><div class="card"><strong>${h.type==="faixa"?"Troca de faixa":"Novo grau"} — ${h.toBelt} ${h.toStripes||0} grau(s)</strong><p class="small muted">${fmtDate(h.date)}${h.professor?` • ${h.professor}`:""}</p>${h.note?`<p class="small">${h.note}</p>`:""}<button class="btn secondary" onclick="printGraduationCertificate('${h.id}')">🖨️ Certificado / registro</button></div></div>`).join(""):`<div class="card"><p class="muted">Nenhuma graduação registrada no histórico ainda.</p></div>`
 }
 async function printGraduationCertificate(historyId){
-  const h=await DB.getOne("gradingHistory",historyId),s=await DB.getOne("students",h.studentId),settings=await getSettings(),w=window.open("","_blank");if(!w){toast("Permita a abertura da janela para imprimir.");return}const logo=settings.logoDataUrl||"./assets/logo-tonicao.jpg";w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Registro de Graduação</title><style>body{font-family:Arial,sans-serif;padding:48px;text-align:center;color:#111}.box{max-width:760px;margin:auto;border:3px solid #111;padding:48px;border-radius:18px}img{max-width:120px;max-height:120px}h1{font-size:34px}.belt{font-size:28px;font-weight:800;margin:22px}.small{color:#555}@media print{button{display:none}}</style></head><body><div class="box"><img src="${logo}"><h1>Registro de Graduação</h1><p>${settings.academyName||"Academia de Jiu-Jitsu"} • ${settings.unitName||"Unidade"}</p><p>Certificamos o registro de graduação de</p><h2>${s.name}</h2><div class="belt">${h.toBelt} • ${h.toStripes||0} grau(s)</div><p>Data: ${fmtDate(h.date)}</p>${h.professor?`<p>Professor responsável: ${h.professor}</p>`:""}${h.note?`<p class="small">${h.note}</p>`:""}<br><button onclick="window.print()">Imprimir</button></div></body></html>`);w.document.close()
+  const h=await DB.getOne("gradingHistory",historyId),s=await DB.getOne("students",h.studentId),settings=await getSettings(),w=window.open("","_blank");if(!w){toast("Permita a abertura da janela para imprimir.");return}const logo=settings.logoDataUrl||"./assets/logo-tonicao.jpg";w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Registro de Graduação</title><style>body{font-family:Arial,sans-serif;padding:48px;text-align:center;color:#111}.box{max-width:760px;margin:auto;border:3px solid #111;padding:48px;border-radius:18px}img{max-width:120px;max-height:120px}h1{font-size:34px}.belt{font-size:28px;font-weight:800;margin:22px}.small{color:#555}@media print{button{display:none}}</style></head><body><div class="box"><img src="${logo}"><h1>Registro de Graduação</h1><p>${settings.academyName||"Academia de Jiu-Jitsu"} • ${settings.unitName||"Unidade"}</p><p>Certificamos o registro de graduação de</p><h2>${esc(s.name)}</h2><div class="belt">${h.toBelt} • ${h.toStripes||0} grau(s)</div><p>Data: ${fmtDate(h.date)}</p>${h.professor?`<p>Professor responsável: ${h.professor}</p>`:""}${h.note?`<p class="small">${h.note}</p>`:""}<br><button onclick="window.print()">Imprimir</button></div></body></html>`);w.document.close()
 }
 
 async function renderStudentGraduationPrep(studentId){
@@ -3337,7 +3343,7 @@ if(mode==="graduationref"){
   return
 }
 
-if(mode==="ranking"){const students=await getStudents(),att=await getAttendance(),ranked=[...students].sort((a,b)=>(b.points||0)-(a.points||0)),monthly=[...students].map(s=>({...s,m:currentMonthAttendance(att,s.id)})).sort((a,b)=>b.m-a.m);document.getElementById("more").innerHTML=`<div class="section-title"><h2>Ranking</h2><button class="btn secondary" onclick="renderMore()">Voltar</button></div><div class="tabs"><button class="active" onclick="toggleRanking('general')">Pontuação geral</button><button onclick="toggleRanking('monthly')">Presença mensal</button></div><div id="rankingGeneral" class="list">${ranked.map((s,i)=>`<div class="list-item rank"><div class="pos">${i+1}º</div><div><strong>${s.name}</strong><span class="small muted">${s.belt}</span></div><strong>${s.points||0} pts</strong></div>`).join("")}</div><div id="rankingMonthly" class="list" style="display:none">${monthly.map((s,i)=>`<div class="list-item rank"><div class="pos">${i+1}º</div><div><strong>${s.name}</strong><span class="small muted">${s.belt}</span></div><strong>${s.m} check-in(s)</strong></div>`).join("")}</div>`;return}
+if(mode==="ranking"){const students=await getStudents(),att=await getAttendance(),ranked=[...students].sort((a,b)=>(b.points||0)-(a.points||0)),monthly=[...students].map(s=>({...s,m:currentMonthAttendance(att,s.id)})).sort((a,b)=>b.m-a.m);document.getElementById("more").innerHTML=`<div class="section-title"><h2>Ranking</h2><button class="btn secondary" onclick="renderMore()">Voltar</button></div><div class="tabs"><button class="active" onclick="toggleRanking('general')">Pontuação geral</button><button onclick="toggleRanking('monthly')">Presença mensal</button></div><div id="rankingGeneral" class="list">${ranked.map((s,i)=>`<div class="list-item rank"><div class="pos">${i+1}º</div><div><strong>${esc(s.name)}</strong><span class="small muted">${s.belt}</span></div><strong>${s.points||0} pts</strong></div>`).join("")}</div><div id="rankingMonthly" class="list" style="display:none">${monthly.map((s,i)=>`<div class="list-item rank"><div class="pos">${i+1}º</div><div><strong>${esc(s.name)}</strong><span class="small muted">${s.belt}</span></div><strong>${s.m} check-in(s)</strong></div>`).join("")}</div>`;return}
   if(mode==="events"){
   const events=(await DB.getAll("events")).sort((a,b)=>String(b.date).localeCompare(String(a.date))),students=await getStudents(),me=await TonicaoAuth.currentUser(),rules=(await DB.getAll("scoreRules")).filter(r=>r.active!==false).sort((a,b)=>(a.order||0)-(b.order||0));
   if(settings.role==="aluno"){
@@ -3534,7 +3540,7 @@ if(mode==="access"){
     ${settings.role==="professor"?`
       <div class="section-title"><h2>Gerar convite do aluno</h2></div>
       <div class="card">
-        <div class="field"><label>Aluno</label><select id="inviteStudent">${students.map(s=>`<option value="${s.id}">${s.name}</option>`).join("")}</select></div>
+        <div class="field"><label>Aluno</label><select id="inviteStudent">${students.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select></div>
         <button class="btn primary full" onclick="generateStudentInvite()">Gerar convite e QR</button>
       </div>`:`
       <div class="section-title"><h2>Vincular este aparelho</h2></div>
@@ -3572,7 +3578,7 @@ if(mode==="backup"){
     <div class="section-title"><h2>Pacote de um aluno</h2></div>
     <div class="card">
       <p class="small muted">Serve como primeira sincronização manual enquanto o servidor remoto ainda não foi escolhido.</p>
-      <div class="field"><label>Aluno</label><select id="syncStudent">${students.map(s=>`<option value="${s.id}">${s.name}</option>`).join("")}</select></div>
+      <div class="field"><label>Aluno</label><select id="syncStudent">${students.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select></div>
       <button class="btn secondary full" onclick="downloadSelectedStudentSync()">Exportar pacote do aluno</button>
     </div>`:""}
     <div class="notice"><strong>Como será a sincronização final</strong><div class="small">O app já separa os dados por IDs. Quando conectarmos Firebase/Supabase/outro servidor, essa tela passa a sincronizar automaticamente sem mudar a lógica do restante do aplicativo.</div></div>`;
@@ -3697,7 +3703,7 @@ if(mode==="notifications"){
       <div class="actions"><button class="btn primary" onclick="enableDeviceNotifications()">Ativar notificações</button><button class="btn secondary" onclick="TonicaoNotifications.syncInbox({showDevice:true}).then(()=>renderMore('notifications'))">Atualizar</button></div>
     </div>
     <div class="section-title"><h2>Caixa de avisos</h2><div class="actions"><span class="pill ${unread?"amber":"green"}">${unread} não lido(s)</span>${unread?`<button class="btn secondary" onclick="markAllNotificationsRead()">Marcar lidos</button>`:""}</div></div>
-    <div class="list">${ns.map(n=>`<div class="list-item notification-row ${n.read?"":"unread"}" onclick="markNotificationRead('${n.id}')"><div class="icon">${notificationIcon(n.kind)}</div><div style="flex:1"><strong>${n.title}</strong><div class="small muted">${n.createdAt?new Date(n.createdAt).toLocaleString("pt-BR"):n.date||""}</div><p class="small">${n.body}</p></div>${n.read?"":`<span class="unread-dot"></span>`}</div>`).join("")||`<div class="empty">Nenhum aviso para esta conta.</div>`}</div>
+    <div class="list">${ns.map(n=>`<div class="list-item notification-row ${n.read?"":"unread"}" onclick="markNotificationRead('${n.id}')"><div class="icon">${notificationIcon(n.kind)}</div><div style="flex:1"><strong>${esc(n.title)}</strong><div class="small muted">${n.createdAt?new Date(n.createdAt).toLocaleString("pt-BR"):n.date||""}</div><p class="small">${esc(n.body)}</p></div>${n.read?"":`<span class="unread-dot"></span>`}</div>`).join("")||`<div class="empty">Nenhum aviso para esta conta.</div>`}</div>
     <div class="notice"><strong>Como funciona</strong><div class="small">Com o app aberto, o servidor é consultado periodicamente. Para receber com o app totalmente fechado, o servidor precisa ter Web Push/VAPID configurado.</div></div>`;
   return
 }
@@ -3805,7 +3811,7 @@ async function scoreEventModal(id){
   const e=await DB.getOne("events",id),students=await getStudents();
   // Compatibilidade com eventos antigos.
   if(e.scoring&&!e.scoring.categoria)e.scoring={participacao:e.scoring.participacao||0,categoria:{primeiro:e.scoring.primeiro||0,segundo:e.scoring.segundo||0,terceiro:e.scoring.terceiro||0},absoluto:{primeiro:0,segundo:0,terceiro:0}};
-  showModal(`<h3>${e.title}</h3><p class="small muted">${e.presetName||"Pontuação do evento"} • resultados geram lançamentos permanentes.</p><div class="list">${students.map(s=>`<div class="list-item student-row">${studentAvatar(s)}<div class="meta"><strong>${s.name}</strong></div><select id="score-${s.id}">${eventScoreOptions(e)}</select></div>`).join("")}</div><button class="btn primary full" style="margin-top:12px" onclick="applyEventScores('${id}')">Aplicar resultados</button>`)
+  showModal(`<h3>${e.title}</h3><p class="small muted">${e.presetName||"Pontuação do evento"} • resultados geram lançamentos permanentes.</p><div class="list">${students.map(s=>`<div class="list-item student-row">${studentAvatar(s)}<div class="meta"><strong>${esc(s.name)}</strong></div><select id="score-${s.id}">${eventScoreOptions(e)}</select></div>`).join("")}</div><button class="btn primary full" style="margin-top:12px" onclick="applyEventScores('${id}')">Aplicar resultados</button>`)
 }
 async function applyEventScores(eventId){
   await TonicaoAuth.requirePerm("manage_points");
@@ -3823,7 +3829,7 @@ async function applyEventScores(eventId){
   closeModal();toast(`${count} lançamento(s) aplicado(s).`);renderAll();goPage("more");renderMore("events")
 }
 
-async function manualPointsModal(){const students=await getStudents();showModal(`<h3>Pontuação manual</h3><div class="field"><label>Aluno</label><select id="mpStudent">${students.map(s=>`<option value="${s.id}">${s.name}</option>`).join("")}</select></div><div class="field"><label>Pontos</label><input id="mpPoints" type="number" value="5"></div><div class="field"><label>Categoria</label><select id="mpType"><option value="merito">Mérito</option><option value="graduacao">Graduação</option><option value="sequencia">Sequência</option><option value="ajuste">Ajuste</option></select></div><div class="field"><label>Motivo</label><textarea id="mpNote"></textarea></div><button class="btn primary full" onclick="saveManualPoints()">Registrar</button>`)}
+async function manualPointsModal(){const students=await getStudents();showModal(`<h3>Pontuação manual</h3><div class="field"><label>Aluno</label><select id="mpStudent">${students.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select></div><div class="field"><label>Pontos</label><input id="mpPoints" type="number" value="5"></div><div class="field"><label>Categoria</label><select id="mpType"><option value="merito">Mérito</option><option value="graduacao">Graduação</option><option value="sequencia">Sequência</option><option value="ajuste">Ajuste</option></select></div><div class="field"><label>Motivo</label><textarea id="mpNote"></textarea></div><button class="btn primary full" onclick="saveManualPoints()">Registrar</button>`)}
 async function saveManualPoints(){await TonicaoAuth.requirePerm("manage_points");const id=document.getElementById("mpStudent").value,pts=Number(document.getElementById("mpPoints").value||0),type=document.getElementById("mpType").value,note=document.getElementById("mpNote").value.trim()||"Lançamento manual",s=await DB.getOne("students",id);s.points=(s.points||0)+pts;await DB.put("students",s);await DB.put("pointsLedger",{id:uid("pts"),studentId:id,date:todayISO(),type,points:pts,note});closeModal();await TonicaoAuth.audit("points.manual","Pontuação manual registrada",id,{points:pts,type,note});toast("Pontuação registrada.");renderAll();goPage("more");renderMore("events")}
 
 
@@ -4098,7 +4104,7 @@ async function newUserModal(){
     <div class="field"><label>Usuário</label><input id="usrUsername" autocomplete="off"></div>
     <div class="field"><label>Senha</label><input id="usrPass" type="password" autocomplete="new-password"></div>
     <div class="field"><label>Perfil</label><select id="usrRole" onchange="toggleStudentUserField()">${options}</select></div>
-    <div class="field" id="usrStudentWrap" style="${me.role==="professor"?"":"display:none"}"><label>Aluno vinculado</label><select id="usrStudent"><option value="">Selecione</option>${students.map(s=>`<option value="${s.id}">${s.name}</option>`).join("")}</select></div>
+    <div class="field" id="usrStudentWrap" style="${me.role==="professor"?"":"display:none"}"><label>Aluno vinculado</label><select id="usrStudent"><option value="">Selecione</option>${students.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select></div>
     <button class="btn primary full" onclick="saveNewUser()">Criar usuário</button>`);
 }
 function toggleStudentUserField(){
@@ -4295,7 +4301,7 @@ async function buildReport(){
     </div>
     <div class="section-title"><h2>Alunos</h2><button class="btn secondary" onclick="exportReportCSV()">Exportar CSV</button></div>
     <div class="report-table-wrap"><table class="report-table"><thead><tr><th>Aluno</th><th>Faixa</th><th>Presenças</th><th>Pontos</th><th>Sequência atual</th></tr></thead>
-    <tbody>${rows.map(r=>`<tr><td>${r.name}</td><td>${r.belt} ${r.stripes}</td><td>${r.attendance}</td><td>${r.points}</td><td>${r.streak}</td></tr>`).join("")}</tbody></table></div>`;
+    <tbody>${rows.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.belt} ${r.stripes}</td><td>${r.attendance}</td><td>${r.points}</td><td>${r.streak}</td></tr>`).join("")}</tbody></table></div>`;
 }
 function exportReportCSV(){
   const rows=window.__LAST_REPORT_ROWS__||[];
@@ -4371,18 +4377,18 @@ async function renderRemoteGoogleUsers(){
     const pending=(result.users||[]).filter(u=>u.provider==="google"&&u.active===false);
     const active=(result.users||[]).filter(u=>u.active!==false);
     host.innerHTML=`
-      ${pending.length?`<div class="subsection-label">Aguardando aprovação</div>${pending.map(u=>`
+      ${pending.length?`<div class="subsection-label">Aguardando aprovação</div>${pending.filter(u=>safeId(u.id)).map(u=>`
         <div class="card google-pending-card">
-          <div class="google-profile-row">${u.picture?`<img src="${u.picture}" class="google-profile-photo" alt="">`:`<div class="google-profile-photo google-placeholder">G</div>`}<div><strong>${u.name||u.email}</strong><div class="small muted">${u.email||""}</div><span class="pill amber">Google • pendente</span></div></div>
+          <div class="google-profile-row">${safeImgSrc(u.picture)?`<img src="${esc(safeImgSrc(u.picture))}" class="google-profile-photo" alt="">`:`<div class="google-profile-photo google-placeholder">G</div>`}<div><strong>${esc(u.name||u.email)}</strong><div class="small muted">${esc(u.email||"")}</div><span class="pill amber">Google • pendente</span></div></div>
           <div class="field"><label>Perfil</label><select id="grole-${u.id}" onchange="toggleGoogleStudent('${u.id}')"><option value="aluno">Aluno</option><option value="professor">Professor</option><option value="admin">Administrador</option></select></div>
-          <div class="field" id="gstudentwrap-${u.id}"><label>Vincular à ficha</label><select id="gstudent-${u.id}"><option value="">Selecione o aluno</option>${students.map(s=>`<option value="${s.id}">${s.name}</option>`).join("")}</select></div>
+          <div class="field" id="gstudentwrap-${u.id}"><label>Vincular à ficha</label><select id="gstudent-${u.id}"><option value="">Selecione o aluno</option>${students.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select></div>
           <button class="btn primary full" onclick="approveGoogleRegistration('${u.id}')">Aprovar cadastro</button>
         </div>`).join("")}`:""}
       <div class="subsection-label">Contas ativas</div>
-      <div class="list">${active.map(u=>`
+      <div class="list">${active.filter(u=>safeId(u.id)).map(u=>`
         <div class="list-item"><div class="icon">${u.provider==="google"?"G":u.role==="admin"?"🛡️":u.role==="professor"?"🥋":"👤"}</div><div style="flex:1">
-          <strong>${u.name||u.username}</strong><div class="small muted">${u.email||("@"+u.username)} • ${u.role} • ${u.provider||"password"}</div>
-          ${u.studentId?`<div class="small muted">Ficha: ${students.find(s=>s.id===u.studentId)?.name||u.studentId}</div>`:""}
+          <strong>${esc(u.name||u.username)}</strong><div class="small muted">${esc(u.email||("@"+u.username))} • ${esc(u.role)} • ${esc(u.provider||"password")}</div>
+          ${u.studentId?`<div class="small muted">Ficha: ${esc(students.find(s=>s.id===u.studentId)?.name||u.studentId)}</div>`:""}
           <div class="actions"><button class="btn secondary" onclick="editRemoteUserModal('${u.id}')">Editar</button>${u.provider!=="google"?`<button class="btn secondary" onclick="resetRemotePasswordModal('${u.id}')">Senha</button>`:""}<button class="btn danger" onclick="toggleRemoteUser('${u.id}',false)">Desativar</button></div>
         </div></div>`).join("")||`<div class="empty">Nenhum usuário remoto.</div>`}</div>`;
     window.__REMOTE_USERS_CACHE__=result.users||[];
@@ -4407,11 +4413,11 @@ async function approveGoogleRegistration(userId){
 
 async function newRemoteUserModal(){
   const students=await getStudents();
-  showModal(`<h3>Nova conta da academia</h3><div class="field"><label>Nome</label><input id="ruName"></div><div class="field"><label>E-mail</label><input id="ruUsername" type="email"></div><div class="field"><label>Senha inicial (9+ caracteres, maiúscula, número e símbolo)</label><input id="ruPassword" type="password"></div><div class="field"><label>Perfil</label><select id="ruRole" onchange="toggleRemoteStudentField()"><option value="professor">Professor</option><option value="aluno">Aluno</option><option value="admin">Administrador</option></select></div><div class="field" id="ruStudentWrap" style="display:none"><label>Ficha do aluno</label><select id="ruStudent"><option value="">Selecione</option>${students.map(s=>`<option value="${s.id}">${s.name}</option>`).join("")}</select></div><button class="btn primary full" onclick="saveNewRemoteUser()">Criar no servidor</button>`);
+  showModal(`<h3>Nova conta da academia</h3><div class="field"><label>Nome</label><input id="ruName"></div><div class="field"><label>E-mail</label><input id="ruUsername" type="email"></div><div class="field"><label>Senha inicial (9+ caracteres, maiúscula, número e símbolo)</label><input id="ruPassword" type="password"></div><div class="field"><label>Perfil</label><select id="ruRole" onchange="toggleRemoteStudentField()"><option value="professor">Professor</option><option value="aluno">Aluno</option><option value="admin">Administrador</option></select></div><div class="field" id="ruStudentWrap" style="display:none"><label>Ficha do aluno</label><select id="ruStudent"><option value="">Selecione</option>${students.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select></div><button class="btn primary full" onclick="saveNewRemoteUser()">Criar no servidor</button>`);
 }
 function toggleRemoteStudentField(){const role=document.getElementById("ruRole")?.value;const wrap=document.getElementById("ruStudentWrap");if(wrap)wrap.style.display=role==="aluno"?"block":"none";}
 async function saveNewRemoteUser(){try{const role=document.getElementById("ruRole").value;const studentId=document.getElementById("ruStudent")?.value||"";if(role==="aluno"&&!studentId)throw new Error("Selecione a ficha do aluno.");await TonicaoRemoteAuth.createRemoteUser({name:document.getElementById("ruName").value.trim(),username:document.getElementById("ruUsername").value.trim(),password:document.getElementById("ruPassword").value,role,studentId});closeModal();toast("Usuário remoto criado.");renderRemoteGoogleUsers();}catch(e){toast(e.message||"Falha ao criar usuário remoto.");}}
-async function editRemoteUserModal(id){const users=window.__REMOTE_USERS_CACHE__||[];const u=users.find(x=>x.id===id);if(!u)return;const students=await getStudents();showModal(`<h3>Editar usuário remoto</h3><div class="field"><label>Nome</label><input id="reuName" value="${u.name||""}"></div><div class="field"><label>Perfil</label><select id="reuRole" onchange="toggleEditRemoteStudent()">${["admin","professor","aluno"].map(r=>`<option value="${r}" ${u.role===r?"selected":""}>${r}</option>`).join("")}</select></div><div class="field" id="reuStudentWrap" style="${u.role==="aluno"?"":"display:none"}"><label>Ficha do aluno</label><select id="reuStudent"><option value="">Selecione</option>${students.map(s=>`<option value="${s.id}" ${u.studentId===s.id?"selected":""}>${s.name}</option>`).join("")}</select></div><button class="btn primary full" onclick="saveEditRemoteUser('${id}')">Salvar alterações</button>`);}
+async function editRemoteUserModal(id){const users=window.__REMOTE_USERS_CACHE__||[];const u=users.find(x=>x.id===id);if(!u)return;const students=await getStudents();showModal(`<h3>Editar usuário remoto</h3><div class="field"><label>Nome</label><input id="reuName" value="${u.name||""}"></div><div class="field"><label>Perfil</label><select id="reuRole" onchange="toggleEditRemoteStudent()">${["admin","professor","aluno"].map(r=>`<option value="${r}" ${u.role===r?"selected":""}>${r}</option>`).join("")}</select></div><div class="field" id="reuStudentWrap" style="${u.role==="aluno"?"":"display:none"}"><label>Ficha do aluno</label><select id="reuStudent"><option value="">Selecione</option>${students.map(s=>`<option value="${s.id}" ${u.studentId===s.id?"selected":""}>${esc(s.name)}</option>`).join("")}</select></div><button class="btn primary full" onclick="saveEditRemoteUser('${id}')">Salvar alterações</button>`);}
 function toggleEditRemoteStudent(){const role=document.getElementById("reuRole")?.value;const wrap=document.getElementById("reuStudentWrap");if(wrap)wrap.style.display=role==="aluno"?"block":"none";}
 async function saveEditRemoteUser(id){try{const role=document.getElementById("reuRole").value;const studentId=document.getElementById("reuStudent")?.value||"";if(role==="aluno"&&!studentId)throw new Error("Selecione a ficha do aluno.");await TonicaoRemoteAuth.updateRemoteUser({userId:id,role,studentId,active:true,name:document.getElementById("reuName").value.trim()});closeModal();toast("Usuário remoto atualizado.");renderRemoteGoogleUsers();}catch(e){toast(e.message||"Falha ao atualizar.");}}
 async function toggleRemoteUser(id,active){try{const u=(window.__REMOTE_USERS_CACHE__||[]).find(x=>x.id===id);if(!u)return;await TonicaoRemoteAuth.updateRemoteUser({userId:id,role:u.role,studentId:u.studentId||"",active,name:u.name||""});toast(active?"Usuário remoto ativado.":"Usuário remoto desativado.");renderRemoteGoogleUsers();}catch(e){toast(e.message||"Falha ao alterar status.");}}
@@ -4731,7 +4737,7 @@ async function applyAuthRole(){
 function authRoleLabel(u){return TonicaoAuth.ROLE_LABEL[u?.role]||"Usuário";}
 
 async function renderAll(){const authUser=await applyAuthRole();if(!authUser)return;await processInviteFromUrl();const settings=await getSettings();if(!(await renderAcademyAccessGate(authUser)))return;document.getElementById("roleSelect").value=settings.role;document.querySelector(".brand h1").textContent=`${settings.academyName||settings.academy||"Tonicão Team"} ${settings.unitName||settings.unit?"• "+(settings.unitName||settings.unit):""}`;
-document.getElementById("topSubtitle").textContent=`${authRoleLabel(authUser)} • offline-first • v0.67`;if(settings.role==="professor")await renderProfessorHome();else await renderStudentHome();await renderCheckin();await renderStudents();await renderGraduation();await renderMore(currentMoreMode||"menu");updateGlobalBack();await TonicaoNotifications?.syncInbox?.({showDevice:true});if(settings.role==="professor")dispatchDeviceAlerts(false)}
+document.getElementById("topSubtitle").textContent=`${authRoleLabel(authUser)} • offline-first • v0.68`;if(settings.role==="professor")await renderProfessorHome();else await renderStudentHome();await renderCheckin();await renderStudents();await renderGraduation();await renderMore(currentMoreMode||"menu");updateGlobalBack();await TonicaoNotifications?.syncInbox?.({showDevice:true});if(settings.role==="professor")dispatchDeviceAlerts(false)}
 document.getElementById("roleSelect").addEventListener("change",()=>{});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 (async()=>{await ensureSeed();await ensureProductionCleanV22();try{const _s=await getSettings();if(!_s.sanitizedV021){await DB.sanitizeAllStores();const s2=await getSettings();s2.sanitizedV021=true;await DB.rawPut("settings",s2)}}catch(e){console.warn("Limpeza v0.23",e)}await ensureDefaultV05Data();await ensurePilotHistoryV08();await ensurePilotTimelineV09();await ensureGraduationTracksV14();await ensureOfficialMaterialsV18();await ensureRoleHierarchyV16();await ensureV027Migrations();if(await renderAuthGate())await renderAll()})();
