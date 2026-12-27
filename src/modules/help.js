@@ -476,6 +476,10 @@
     let seen = "1";
     try { seen = localStorage.getItem("tonicao-help-seen-" + role); } catch (e) {}
     if (!seen) {
+      /* v0.69: não abre por cima do guia de instalar ou da tela de entrar —
+         espera a pessoa fechar e tenta de novo no próximo ciclo. */
+      const ocupado = document.body.classList.contains("install-locked") || document.body.classList.contains("auth-locked");
+      if (ocupado) { lastRole = undefined; return; }
       try { localStorage.setItem("tonicao-help-seen-" + role, "1"); } catch (e) {}
       setTimeout(openPage, 600);
     }

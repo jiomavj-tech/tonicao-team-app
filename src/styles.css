@@ -62,6 +62,8 @@ button{cursor:pointer}
   border-radius:16px;padding:14px;box-shadow:0 6px 18px rgba(0,0,0,.05)
 }
 .list-item strong{display:block}
+/* v0.69: passos do guia de instalar com negrito no meio da frase */
+.passo-instalar{font-weight:700;display:block}.passo-instalar strong{display:inline;font-weight:800}
 .icon{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#f1f5f9;font-size:20px;flex:0 0 auto}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .btn{border:0;border-radius:12px;padding:10px 13px;font-weight:700}

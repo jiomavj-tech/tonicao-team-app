@@ -7,7 +7,7 @@
   <title>Tonicão Team Sul da Ilha</title>
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="./assets/icon-512.png">
-<link rel="apple-touch-icon" href="./assets/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png">
 <link rel="manifest" href="./manifest.json">
   <style>
 :root{
@@ -74,6 +74,8 @@ button{cursor:pointer}
   border-radius:16px;padding:14px;box-shadow:0 6px 18px rgba(0,0,0,.05)
 }
 .list-item strong{display:block}
+/* v0.69: passos do guia de instalar com negrito no meio da frase */
+.passo-instalar{font-weight:700;display:block}.passo-instalar strong{display:inline;font-weight:800}
 .icon{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#f1f5f9;font-size:20px;flex:0 0 auto}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .btn{border:0;border-radius:12px;padding:10px 13px;font-weight:700}
@@ -383,7 +385,7 @@ body.auth-locked,body.install-locked{overflow:hidden}
       <img class="brand-logo" src="./assets/logo-tonicao.jpg" alt="Tonicão Team">
       <div class="brand">
         <h1>Tonicão Team Sul da Ilha</h1>
-        <p id="topSubtitle">Piloto offline-first • v0.68</p>
+        <p id="topSubtitle">v0.69</p>
       </div>
       <div class="spacer"></div>
       <button id="accountBtn" onclick="accountMenu()" aria-label="Minha conta" title="Minha conta"
@@ -4737,7 +4739,7 @@ async function applyAuthRole(){
 function authRoleLabel(u){return TonicaoAuth.ROLE_LABEL[u?.role]||"Usuário";}
 
 async function renderAll(){const authUser=await applyAuthRole();if(!authUser)return;await processInviteFromUrl();const settings=await getSettings();if(!(await renderAcademyAccessGate(authUser)))return;document.getElementById("roleSelect").value=settings.role;document.querySelector(".brand h1").textContent=`${settings.academyName||settings.academy||"Tonicão Team"} ${settings.unitName||settings.unit?"• "+(settings.unitName||settings.unit):""}`;
-document.getElementById("topSubtitle").textContent=`${authRoleLabel(authUser)} • offline-first • v0.68`;if(settings.role==="professor")await renderProfessorHome();else await renderStudentHome();await renderCheckin();await renderStudents();await renderGraduation();await renderMore(currentMoreMode||"menu");updateGlobalBack();await TonicaoNotifications?.syncInbox?.({showDevice:true});if(settings.role==="professor")dispatchDeviceAlerts(false)}
+document.getElementById("topSubtitle").textContent=`${authRoleLabel(authUser)} • v0.69`;if(settings.role==="professor")await renderProfessorHome();else await renderStudentHome();await renderCheckin();await renderStudents();await renderGraduation();await renderMore(currentMoreMode||"menu");updateGlobalBack();await TonicaoNotifications?.syncInbox?.({showDevice:true});if(settings.role==="professor")dispatchDeviceAlerts(false)}
 document.getElementById("roleSelect").addEventListener("change",()=>{});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 (async()=>{await ensureSeed();await ensureProductionCleanV22();try{const _s=await getSettings();if(!_s.sanitizedV021){await DB.sanitizeAllStores();const s2=await getSettings();s2.sanitizedV021=true;await DB.rawPut("settings",s2)}}catch(e){console.warn("Limpeza v0.23",e)}await ensureDefaultV05Data();await ensurePilotHistoryV08();await ensurePilotTimelineV09();await ensureGraduationTracksV14();await ensureOfficialMaterialsV18();await ensureRoleHierarchyV16();await ensureV027Migrations();if(await renderAuthGate())await renderAll()})();
@@ -6031,7 +6033,7 @@ window.addEventListener("load",()=>setTimeout(async()=>{
     showModal(`<h3>📲 ${p.titulo}</h3>
       <p class="small muted">Instalar deixa o app com ícone próprio, abrindo em tela cheia e sem a barra do navegador.</p>
       <div class="list">${p.passos.map((x,i)=>`<div class="list-item" style="cursor:default">
-        <div class="icon">${i+1}</div><div class="meta"><strong>${x}</strong></div></div>`).join("")}</div>
+        <div class="icon">${i+1}</div><div class="meta"><span class="passo-instalar">${x}</span></div></div>`).join("")}</div>
       ${p.nota?`<div class="notice small" style="margin-top:10px">${p.nota}</div>`:""}
       <button class="btn secondary full" style="margin-top:12px" onclick="closeModal()">Entendi</button>`);
   };
@@ -6101,7 +6103,7 @@ window.addEventListener("load",()=>setTimeout(async()=>{
         <p class="small muted" style="text-align:center">Falta só isto para começar. Instalado, ele abre em tela cheia, carrega mais rápido e funciona sem internet no tatame.</p>
         ${android?`<button class="btn primary full" style="margin-top:14px" onclick="instalarAppV051()">Instalar agora</button>`:
         `<div class="list" style="margin-top:14px">${p.passos.map((x,i)=>`<div class="list-item" style="cursor:default">
-          <div class="icon">${i+1}</div><div class="meta"><strong>${x}</strong></div></div>`).join("")}</div>
+          <div class="icon">${i+1}</div><div class="meta"><span class="passo-instalar">${x}</span></div></div>`).join("")}</div>
         ${p.nota?`<div class="notice small" style="margin-top:10px">${p.nota}</div>`:""}`}
         <button class="btn ${android?"secondary":"primary"} full" style="margin-top:10px" onclick="conferirInstalacaoV051()">Já instalei</button>
         ${repetindo?`<button class="btn secondary full" style="margin-top:8px" onclick="naoMostrarInstalarV051()">Já instalei — não mostrar mais</button>
@@ -7200,6 +7202,10 @@ window.addEventListener("load",()=>setTimeout(async()=>{
     let seen = "1";
     try { seen = localStorage.getItem("tonicao-help-seen-" + role); } catch (e) {}
     if (!seen) {
+      /* v0.69: não abre por cima do guia de instalar ou da tela de entrar —
+         espera a pessoa fechar e tenta de novo no próximo ciclo. */
+      const ocupado = document.body.classList.contains("install-locked") || document.body.classList.contains("auth-locked");
+      if (ocupado) { lastRole = undefined; return; }
       try { localStorage.setItem("tonicao-help-seen-" + role, "1"); } catch (e) {}
       setTimeout(openPage, 600);
     }
