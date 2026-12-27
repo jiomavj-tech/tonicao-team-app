@@ -1,0 +1,46 @@
+// App Android da Tonicão Team: abre o site do app em tela cheia (Trusted Web Activity).
+// Não tem código do app aqui: tudo continua vindo do site. Atualizou o site, o app já mostra.
+plugins { id "com.android.application" }
+
+def env = System.getenv()
+
+android {
+    namespace "io.github.jiomavjtech.tonicaoteam"
+    compileSdk 36
+
+    defaultConfig {
+        // ATENÇÃO: o nome do pacote não pode mudar depois da primeira publicação.
+        applicationId "io.github.jiomavjtech.tonicaoteam"
+        minSdk 23
+        targetSdk 36
+        // Cada montagem no GitHub ganha um número maior (a Play Store exige).
+        versionCode((env.VERSION_CODE ?: "1") as Integer)
+        versionName(env.VERSION_NAME ?: "0.67")
+    }
+
+    signingConfigs {
+        upload {
+            // A chave fica guardada nos "Secrets" do GitHub, nunca no repositório.
+            storeFile file(env.UPLOAD_KEYSTORE_PATH ?: "upload.jks")
+            storePassword env.UPLOAD_KEYSTORE_PASSWORD
+            keyAlias env.UPLOAD_KEY_ALIAS ?: "upload"
+            keyPassword env.UPLOAD_KEY_PASSWORD
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.upload
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation "com.google.androidbrowserhelper:androidbrowserhelper:2.5.0"
+}

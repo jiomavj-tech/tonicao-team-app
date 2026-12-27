@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="appName">Tonicão Team Sul da Ilha</string>
+    <string name="launcherName">Tonicão Sul</string>
+    <string name="launchUrl">https://jiomavj-tech.github.io/tonicao-team-app/</string>
+    <string name="providerAuthority">io.github.jiomavjtech.tonicaoteam.fileprovider</string>
+    <string name="assetStatements" translatable="false">
+        [{ \"relation\": [\"delegate_permission/common.handle_all_urls\"],
+           \"target\": {\"namespace\": \"web\", \"site\": \"https://jiomavj-tech.github.io\"} }]
+    </string>
+</resources>

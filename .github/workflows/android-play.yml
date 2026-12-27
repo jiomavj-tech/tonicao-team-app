@@ -1,0 +1,78 @@
+name: Montar app Android (Play Store)
+
+# Monta o arquivo .aab que vai para a Play Store.
+# Roda sozinho quando algo muda na pasta android/, ou à mão em Actions > Run workflow.
+on:
+  workflow_dispatch:
+  push:
+    paths: ["android/**", ".github/workflows/android-play.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  montar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+
+      - name: Preparar a chave de envio
+        env:
+          KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+        run: |
+          KS="$RUNNER_TEMP/upload.jks"
+          if [ -n "$KEYSTORE_B64" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$KS"
+            echo "CHAVE_REAL=1" >> "$GITHUB_ENV"
+          else
+            # Sem a chave nos Secrets: monta só para conferir que o projeto compila.
+            # Este arquivo NÃO serve para a Play Store e não é guardado.
+            KS_PASS="teste-$(date +%s%N)"
+            echo "::add-mask::$KS_PASS"
+            keytool -genkeypair -keystore "$KS" -alias upload -keyalg RSA -keysize 2048 \
+              -validity 10000 -storepass "$KS_PASS" -keypass "$KS_PASS" -dname "CN=Teste" -noprompt
+            echo "UPLOAD_KEYSTORE_PASSWORD=$KS_PASS" >> "$GITHUB_ENV"
+            echo "UPLOAD_KEY_PASSWORD=$KS_PASS" >> "$GITHUB_ENV"
+            echo "::warning::A chave de envio ainda não está nos Secrets. Montei só para testar; o arquivo não vale para a Play Store."
+          fi
+          echo "UPLOAD_KEYSTORE_PATH=$KS" >> "$GITHUB_ENV"
+
+      - name: Montar o .aab
+        env:
+          UPLOAD_KEYSTORE_PASSWORD_SECRET: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+          UPLOAD_KEY_PASSWORD_SECRET: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          if [ "$CHAVE_REAL" = "1" ]; then
+            export UPLOAD_KEYSTORE_PASSWORD="$UPLOAD_KEYSTORE_PASSWORD_SECRET"
+            export UPLOAD_KEY_PASSWORD="${UPLOAD_KEY_PASSWORD_SECRET:-$UPLOAD_KEYSTORE_PASSWORD_SECRET}"
+          fi
+          gradle -p android bundleRelease --no-daemon
+          ls -la android/app/build/outputs/bundle/release/
+
+      - name: Mostrar a impressão digital da chave (vai no assetlinks.json)
+        if: env.CHAVE_REAL == '1'
+        env:
+          KS_PASS: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+        run: |
+          FP=$(keytool -list -v -keystore "$UPLOAD_KEYSTORE_PATH" -storepass "$KS_PASS" | grep -m1 'SHA256:' | sed 's/.*SHA256: //')
+          echo "### Impressão digital da chave de envio" >> "$GITHUB_STEP_SUMMARY"
+          echo "\`$FP\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Guardar o .aab para baixar
+        if: env.CHAVE_REAL == '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: tonicao-team-play-store-v${{ github.run_number }}
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 30
