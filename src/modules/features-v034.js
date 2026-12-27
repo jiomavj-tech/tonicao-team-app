@@ -40,7 +40,18 @@
     }
     const students=(await getStudents()).filter(s=>s.active!==false).sort((a,b)=>a.name.localeCompare(b.name));
     const taken=new Set(users.filter(x=>x.studentId&&x.id!==userId).map(x=>x.studentId));
-    const guess=students.find(s=>s.name.toLowerCase().startsWith(String(u.name||"").toLowerCase().split(" ")[0]));
+    /* v0.77: sugestão mais segura. Antes bastava o primeiro nome bater ("Pedro"
+       sugeria o primeiro Pedro da lista), e ligar a conta à ficha errada mostra os
+       dados de outro aluno. Agora: mesmo e-mail; senão nome completo igual; senão
+       primeiro nome, só se houver UMA ficha livre com ele. */
+    const norm=v=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/gi,"").replace(/\s+/g," ").trim().toLowerCase();
+    const livres=students.filter(s=>!taken.has(s.id));
+    const email=String(u.email||"").trim().toLowerCase();
+    const primeiro=norm(u.name).split(" ")[0];
+    const porPrimeiro=primeiro?livres.filter(s=>norm(s.name).split(" ")[0]===primeiro):[];
+    const guess=(email&&livres.find(s=>String(s.email||"").trim().toLowerCase()===email))
+      ||(norm(u.name)&&livres.find(s=>norm(s.name)===norm(u.name)))
+      ||(porPrimeiro.length===1?porPrimeiro[0]:null);
     const escolhida=u.studentId||guess?.id||"";
     showModal(`<h3>🔐 Liberar acesso</h3>
       <div class="list-item" style="cursor:default"><div class="icon">${u.picture?`<img src="${esc(u.picture)}" alt="">`:"👤"}</div>
