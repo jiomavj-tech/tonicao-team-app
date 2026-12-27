@@ -45,15 +45,19 @@ No repositório de backup:
 - `backup-atual.json` — a cópia de hoje
 - `backup-anterior.json` — a de ontem
 
-Todo dia o atual vira anterior e entra um novo. O GitHub guarda o **histórico completo**
-na aba de commits, então dá para pegar a cópia de qualquer dia.
+Todo dia o atual vira anterior e entra um novo. **Não fica histórico** das cópias mais
+antigas, de propósito: quando um aluno pede para excluir a conta, os dados dele precisam
+sumir de todas as cópias (a Play Store e a LGPD pedem isso). Sem histórico, em até 2 dias
+ele não está em nenhum backup. Se quiser guardar uma cópia de um dia especial, baixe o
+arquivo e guarde no seu Drive, sabendo que ela também vai precisar ser apagada se alguém
+pedir exclusão.
 
 O arquivo sai no mesmo formato do **Exportar backup** do app (`tonicao-sync`), com uma
 parte extra (`servidor`) para contas, convites e configurações.
 
 ## Como restaurar
 
-1. Abra o repositório de backup e baixe o `backup-atual.json` (ou a versão do dia, pelo histórico).
+1. Abra o repositório de backup e baixe o `backup-atual.json` (ou o `backup-anterior.json`, de ontem).
 2. No app, como Professor: **Mais → Backup**, escolha o arquivo.
 3. Toque em **Mesclar dados**: traz o que falta e não desfaz o que mudou depois do backup.
    **Substituir dados locais** volta tudo ao dia do arquivo para todos os aparelhos; use só

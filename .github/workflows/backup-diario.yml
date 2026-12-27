@@ -46,12 +46,17 @@ jobs:
         run: |
           git clone -q "https://x-access-token:${TOKEN}@github.com/${DESTINO}.git" /home/runner/destino
           cd /home/runner/destino
-          [ -f backup-atual.json ] && mv backup-atual.json backup-anterior.json
+          # Só a cópia de hoje e a de ontem, SEM histórico: quem pediu exclusão sai de todas as
+          # cópias em até 2 dias (Play Store e LGPD). Por isso o envio substitui o histórico.
+          [ -f backup-atual.json ] && cp backup-atual.json /home/runner/anterior.json
+          git checkout -q --orphan novo
+          git rm -rqf . >/dev/null 2>&1 || true
+          [ -f /home/runner/anterior.json ] && mv /home/runner/anterior.json backup-anterior.json
           mv /home/runner/backup-novo.json backup-atual.json
-          git add -A
-          git -c user.name="backup-robo" -c user.email="backup-robo@users.noreply.github.com" commit -q -m "Backup $(date -u +%Y-%m-%d)" || { echo "Nada mudou desde ontem"; exit 0; }
-          git push -q
+          git add backup-atual.json backup-anterior.json 2>/dev/null || git add backup-atual.json
+          git -c user.name="backup-robo" -c user.email="backup-robo@users.noreply.github.com" commit -q -m "Backup $(date -u +%Y-%m-%d)"
+          git push -qf origin novo:main
           echo "Backup guardado."
       - name: Apagar a chave
         if: always()
-        run: rm -f /home/runner/key.json /home/runner/backup-novo.json
+        run: rm -f /home/runner/key.json /home/runner/backup-novo.json /home/runner/anterior.json
