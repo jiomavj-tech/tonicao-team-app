@@ -380,10 +380,17 @@ function phoneForWhatsApp(phone){
   if((d.length===10||d.length===11)&&!d.startsWith("55"))d="55"+d;
   return d
 }
+/* v0.79: link de pasta sempre termina em "/". Sem a barra, o GitHub Pages
+   responde com um redirecionamento antes de abrir o app (mais lento no 3G) e o
+   link do convite fica diferente do endereço do app instalado. */
+function comBarraV079(u){
+  try{const x=new URL(u,location.href);x.search="";x.hash="";if(!x.pathname.endsWith("/")&&!/\.[a-z0-9]{2,5}$/i.test(x.pathname))x.pathname+="/";return x.href}
+  catch(e){return u}
+}
 async function getPublicAppUrl(){
   const s=await getSettings();
-  if(s.publicAppUrl)return s.publicAppUrl.replace(/\/+$/,"");
-  if(location.protocol==="http:"||location.protocol==="https:")return location.href.split("?")[0].split("#")[0];
+  if(s.publicAppUrl)return comBarraV079(s.publicAppUrl);
+  if(location.protocol==="http:"||location.protocol==="https:")return comBarraV079(location.href.split("?")[0].split("#")[0]);
   return ""
 }
 async function buildInviteShareData(student){
@@ -2940,7 +2947,7 @@ async function applyAuthRole(){
 function authRoleLabel(u){return TonicaoAuth.ROLE_LABEL[u?.role]||"Usuário";}
 
 async function renderAll(){const authUser=await applyAuthRole();if(!authUser)return;await processInviteFromUrl();const settings=await getSettings();if(!(await renderAcademyAccessGate(authUser)))return;document.getElementById("roleSelect").value=settings.role;document.querySelector(".brand h1").textContent=`${settings.academyName||settings.academy||"Tonicão Team"} ${settings.unitName||settings.unit?"• "+(settings.unitName||settings.unit):""}`;
-document.getElementById("topSubtitle").textContent=`${authRoleLabel(authUser)} • v0.78`;if(settings.role==="professor")await renderProfessorHome();else await renderStudentHome();await renderCheckin();await renderStudents();await renderGraduation();await renderMore(currentMoreMode||"menu");updateGlobalBack();await TonicaoNotifications?.syncInbox?.({showDevice:true});if(settings.role==="professor")dispatchDeviceAlerts(false)}
+document.getElementById("topSubtitle").textContent=`${authRoleLabel(authUser)} • v0.79`;if(settings.role==="professor")await renderProfessorHome();else await renderStudentHome();await renderCheckin();await renderStudents();await renderGraduation();await renderMore(currentMoreMode||"menu");updateGlobalBack();await TonicaoNotifications?.syncInbox?.({showDevice:true});if(settings.role==="professor")dispatchDeviceAlerts(false)}
 document.getElementById("roleSelect").addEventListener("change",()=>{});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 (async()=>{await ensureSeed();await ensureProductionCleanV22();try{const _s=await getSettings();if(!_s.sanitizedV021){await DB.sanitizeAllStores();const s2=await getSettings();s2.sanitizedV021=true;await DB.rawPut("settings",s2)}}catch(e){console.warn("Limpeza v0.23",e)}await ensureDefaultV05Data();await ensurePilotHistoryV08();await ensurePilotTimelineV09();await ensureGraduationTracksV14();await ensureOfficialMaterialsV18();await ensureRoleHierarchyV16();await ensureV027Migrations();if(await renderAuthGate())await renderAll()})();

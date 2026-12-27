@@ -11,11 +11,11 @@ await P.page.waitForTimeout(500);
 await P.page.fill('#nsName', 'Carla Mendes'); await P.page.fill('#nsPhone', '(48) 98888-7777');
 await P.page.evaluate(async () => { window.open = u => { window.__aberto = u; }; navigator.share = undefined; await saveQuickStudentInvite(); });
 await P.page.waitForTimeout(2500);
-const convites = (await listar(`${A}/registrationInvites`)).filter(d => d.fields.name?.stringValue === 'Carla Mendes');
+const convites = (await listar(`${A}/registrationInvites`)).filter(d => d.fields.name?.stringValue === 'Carla Mendes').sort((a, b) => (b.createTime || '').localeCompare(a.createTime || '')).slice(0, 1);
 ok('convite gravado no servidor', convites.length === 1, 'antes=' + antes);
 const msg = await P.page.evaluate(() => window.__aberto || '');
 const link = (decodeURIComponent(msg.split('text=')[1] || '').match(/https?:\/\/\S+/g) || [])[0] || ''; console.log('MSG', decodeURIComponent(msg.split('text=')[1]||'').slice(0,400));
-ok('link do convite montado', !!link, link.slice(0, 120));
+ok('link do convite montado, com a barra antes do ?', /\/tonicao-team-app\/\?academy=/.test(link), link.slice(0, 120));
 const tok = convites[0]?.name.split('/').pop();
 // aluno abre o link no celular dele
 const S = await abrir();
