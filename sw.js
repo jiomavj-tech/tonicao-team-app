@@ -1,4 +1,4 @@
-const CACHE="tonicao-v0.82.0";
+const CACHE="tonicao-v0.83.0";
 const ASSETS=["./", "./index.html", "./features-v032-family.js", "./assets/icon-192.png", "./assets/icon-512.png", "./assets/icon-maskable-192.png", "./assets/icon-maskable-512.png", "./assets/apple-touch-icon.png", "./manifest.json", "./vendor/qrcode-bundle.js", "./vendor/jsqr.js", "./assets/logo-tonicao.jpg", "./assets/logo-tonicao-tela.jpg", "./assets/exame-faixa-azul-2026.pdf", "./assets/exame-faixa-roxa-2026.pdf", "./assets/exame-faixa-marrom-2026.pdf", "./assets/exame-faixa-preta-2026.pdf", "./assets/institucional-sistema-pontuacao.jpg", "./assets/institucional-etiqueta-dojo.jpg", "./assets/referencia-graduacao-ibjjf.jpg", "./assets/galeria-retratos-ct-01.jpg", "./assets/galeria-retratos-ct-02.jpg", "./assets/galeria-retrato-ct-03.jpg", "./assets/identidade-lutar-e-crescer.jpg", "./assets/identidade-fernando-carvalho-bjj.jpg", "./assets/institucional-regras-ct.jpg"];
 // v0.21: API e outros domínios NUNCA passam pelo cache; HTML/JS/CSS buscam a versão nova primeiro.
 self.addEventListener("install",e=>{
@@ -17,10 +17,19 @@ self.addEventListener("fetch",e=>{
   if(url.pathname.includes("/api/")||url.pathname.endsWith("/health"))return; // dados sempre ao vivo
   const isCode=req.mode==="navigate"||/\.(html|js|css|json)$/i.test(url.pathname);
   if(isCode){
-    e.respondWith(fetch(req).then(resp=>{
-      if(resp.ok){const copy=resp.clone();caches.open(CACHE).then(c=>c.put(req,copy))}
+    // v0.83: rede primeiro, mas com internet fraca (academia) usa a cópia guardada depois de 4 s (2,5 s para scripts); a versão nova fica para a próxima abertura.
+    const nav=req.mode==="navigate";
+    const guardado=()=>caches.match(req,{ignoreSearch:nav}).then(r=>r||(nav?caches.match("./index.html"):undefined));
+    const rede=fetch(req).then(resp=>{
+      if(resp.ok){const copy=resp.clone();return caches.open(CACHE).then(c=>c.put(req,copy)).then(()=>resp,()=>resp)}
       return resp;
-    }).catch(()=>caches.match(req,{ignoreSearch:req.mode==="navigate"}).then(r=>r||caches.match("./index.html"))));
+    });
+    e.waitUntil(rede.catch(()=>null));
+    e.respondWith(new Promise(resolve=>{
+      let feito=false;const fim=r=>{if(!feito){feito=true;resolve(r)}};
+      const t=setTimeout(()=>guardado().then(r=>{if(r)fim(r)}),nav?4000:2500);
+      rede.then(r=>{clearTimeout(t);fim(r)},()=>{clearTimeout(t);guardado().then(r=>fim(r||Response.error()))});
+    }));
     return;
   }
   e.respondWith(caches.match(req).then(cached=>cached||fetch(req).then(resp=>{
