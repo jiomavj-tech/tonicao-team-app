@@ -6,7 +6,7 @@ dependentes, carteirinha com foto. Funciona sem internet e sincroniza quando vol
 
 - **No ar:** https://jiomavj-tech.github.io/tonicao-team-app/
 - **Banco e login:** Firebase (projeto `tonicao-sul-ilha`), regras em `regras-firestore.txt`
-- **Versão:** a que aparece no topo do app (ex.: `Aluno • v0.71`)
+- **Versão:** a que aparece no topo do app (ex.: `Aluno • v0.92`)
 
 ## Como atualizar
 Veja `COMO-ATUALIZAR.md`. Em resumo: edite os arquivos em `src/`, rode `node build.js`
@@ -15,7 +15,8 @@ O GitHub Pages publica o site em cerca de 1 minuto.
 
 ## Antes de publicar: testes
 A pasta `testes/` roda o app contra o simulador do Firebase, sem tocar nos dados reais
-(veja `testes/LEIA-ME.md`). As regras do banco só são publicadas se os testes delas passarem.
+(veja `testes/LEIA-ME.md`). As regras do banco só são publicadas se os testes delas passarem,
+e a cada envio para a `main` o GitHub roda os testes de tela (`Testar o app`).
 
 ## Outros documentos
 - `BACKUP.md` — cópia de segurança do banco

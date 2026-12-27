@@ -1,18 +1,42 @@
 # Backup diário automático
 
-Um robô do GitHub acorda todo dia às **3h da manhã**, lê o Firebase e guarda uma cópia de tudo num repositório **privado**.
+> **Situação em 27/12/2026: ainda não está ligado.** Este documento dizia que o robô já
+> rodava, mas o arquivo dele nunca tinha entrado no repositório. Agora o robô está pronto
+> (`.github/workflows/backup-diario.yml`) e testado no simulador, mas só liga depois dos
+> 3 passos abaixo, que são do dono da conta do GitHub.
 
-Ninguém precisa abrir o app. Roda com todo mundo dormindo.
+Enquanto isso, os dados estão no Firebase (que já guarda tudo no servidor do Google) e o
+Professor pode baixar uma cópia na hora em **Mais → Backup → Exportar backup**.
+
+## Como ligar (3 passos, uma vez só)
+
+1. **Criar o repositório privado.** No GitHub: **New repository** → nome
+   `tonicao-backup` → marcar **Private** → criar (pode ser vazio).
+2. **Criar a chave de acesso do robô.** GitHub → foto → **Settings → Developer settings →
+   Personal access tokens → Fine-grained tokens → Generate new token**:
+   - Repository access: **Only select repositories** → `tonicao-backup`
+   - Permissions → Repository permissions → **Contents: Read and write**
+   - Validade: 1 ano (anote para trocar antes de vencer)
+3. **Guardar a chave no app.** No repositório `tonicao-team-app`: **Settings → Secrets and
+   variables → Actions → New repository secret** → nome `BACKUP_REPO_TOKEN` → colar a chave.
+
+Depois, em **Actions → Backup diário → Run workflow**, rode uma vez na mão. Se der certo,
+peça para o Claude ligar o horário automático (tirar o `#` das linhas do `schedule`).
 
 ## Por que num repositório privado
 
-O arquivo tem nome, telefone e data de nascimento de aluno. **Ele nunca pode ficar no repositório do app, que é público.** Por isso o destino é outro repositório, fechado, só seu.
+O arquivo tem nome, telefone e data de nascimento de aluno. **Ele nunca pode ficar no
+repositório do app, que é público**, nem como anexo das execuções do robô (que também
+ficam públicos). Por isso o destino é outro repositório, fechado, só seu. O robô não grava
+nada no repositório do app.
 
 ## O que o backup guarda
 
-Tudo que está no Firebase da academia: fichas de alunos, presenças, graduações, pontos, mensalidades, turmas, convites, diários de aula e as configurações da academia.
+Tudo que está no Firebase da academia: fichas de alunos, presenças, graduações, pontos,
+mensalidades, turmas, convites, diários de aula, contas e as configurações da academia.
 
-Senhas **não** entram — elas ficam guardadas embaralhadas no Firebase e ninguém consegue lê-las, nem esse robô.
+Senhas **não** entram: elas ficam no login do Google (Firebase Authentication), que
+ninguém consegue ler, nem esse robô.
 
 ## Como ficam os arquivos
 
@@ -21,18 +45,22 @@ No repositório de backup:
 - `backup-atual.json` — a cópia de hoje
 - `backup-anterior.json` — a de ontem
 
-Todo dia o atual vira anterior e entra um novo, como um rodízio.
+Todo dia o atual vira anterior e entra um novo. O GitHub guarda o **histórico completo**
+na aba de commits, então dá para pegar a cópia de qualquer dia.
 
-Além disso, o GitHub guarda o **histórico completo** por conta própria. Se precisar da cópia de três semanas atrás, ela está lá, na aba de commits.
+O arquivo sai no mesmo formato do **Exportar backup** do app (`tonicao-sync`), com uma
+parte extra (`servidor`) para contas, convites e configurações.
 
 ## Como restaurar
 
-1. Abre o repositório de backup no celular
-2. Baixa o `backup-atual.json` (ou a versão do dia que quiser, pelo histórico)
-3. No app: **Mais → Backup → Importar**
-4. Escolhe **juntar** (mantém o que existe) ou **substituir** (apaga e põe o arquivo no lugar)
+1. Abra o repositório de backup e baixe o `backup-atual.json` (ou a versão do dia, pelo histórico).
+2. No app, como Professor: **Mais → Backup**, escolha o arquivo.
+3. Toque em **Mesclar dados**: traz o que falta e não desfaz o que mudou depois do backup.
+   **Substituir dados locais** volta tudo ao dia do arquivo para todos os aparelhos; use só
+   se algo deu muito errado.
 
-⚠️ **Substituir apaga os dados do aparelho antes de importar.** Use só com um backup que você sabe que está bom.
+Contas, convites e configurações (parte `servidor`) não voltam pelo app; se um dia precisar,
+o Claude restaura direto no Firebase a partir do arquivo.
 
 ## Se der erro
 
@@ -40,19 +68,20 @@ O GitHub manda e-mail quando o robô falha. Os motivos possíveis:
 
 | Erro no log | O que é |
 |---|---|
-| "Segredo FIREBASE_SERVICE_ACCOUNT não encontrado" | Falta o segredo no repositório do app |
-| "Falha ao autenticar no Google" | A chave da conta de robô foi revogada ou trocada |
+| "Segredo BACKUP_REPO_TOKEN não encontrado" | Falta o passo 3 |
+| "Segredo FIREBASE_SERVICE_ACCOUNT não encontrado" | Falta a chave do Firebase (a mesma que publica as regras) |
+| "Could not load the default credentials" ou "403" | A chave do Firebase não tem permissão de **leitura** no banco. No Google Cloud, dê à conta de robô o papel "Cloud Datastore Viewer" |
 | "Backup vazio" | Não achou dados. **Nada é gravado**, para não apagar um backup bom por cima |
-| "Firestore respondeu 403" | A conta de robô perdeu a permissão de leitura no Firebase |
-
-O robô também pode ser disparado na mão, sem esperar as 3h: aba **Actions → Backup diário → Run workflow**.
+| "Repository not found" / "403" no push | A chave do passo 2 venceu ou não tem acesso ao `tonicao-backup` |
 
 ## Custo
 
-Zero. Repositório público tem minutos de robô ilimitados no GitHub, e o repositório privado de backup não roda nada, só guarda arquivo.
+Zero. Repositório público tem minutos de robô ilimitados no GitHub, e o repositório
+privado de backup não roda nada, só guarda arquivo.
 
-## O arquivo da automação
+## Os arquivos
 
-Está em `.github/workflows/backup-diario.yml`.
-
-O horário fica na linha do `cron`. `0 6 * * *` quer dizer 6h no horário de Londres, que é **3h da manhã em Brasília**. Para mudar para meia-noite, por exemplo, seria `0 3 * * *`.
+- Robô: `.github/workflows/backup-diario.yml` (o horário fica na linha do `cron`;
+  `0 6 * * *` é 6h em Londres, **3h da manhã em Brasília**).
+- Leitura do banco: `ferramentas/backup-firestore.mjs` (também roda no simulador:
+  `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 node ferramentas/backup-firestore.mjs saida.json`).
