@@ -1,0 +1,35 @@
+// Check-in: professor abre aula, aluno digita o código, professor vê a presença.
+import { abrir, entrar, listar, ler } from './lib.mjs';
+const res = []; const ok = (n, c, x = '') => res.push(`${c ? 'OK   ' : 'FALHA'} ${n}${x ? ' — ' + x : ''}`);
+const A = 'academies/tonicao-sul-ilha';
+const P = await abrir();
+await entrar(P.page, 'prof@teste.com', 'senha123');
+await P.page.evaluate(() => goPage('checkin')); await P.page.waitForTimeout(1200);
+await P.page.evaluate(async () => { const t = document.getElementById('classTitle'); if (t) t.value = 'Treino da noite'; await openClassSession(); });
+await P.page.waitForTimeout(1500);
+await P.page.evaluate(async () => { await TonicaoCloud.syncNow?.(); });
+await P.page.waitForTimeout(5000);
+const codes = await listar(`${A}/sessionCodes`);
+const code = codes[0]?.fields?.code?.stringValue;
+ok('aula aberta e código no banco', !!code, code || 'sem código');
+const S = await abrir();
+await entrar(S.page, 'aluno@teste.com', 'senha123');
+await S.page.evaluate(async () => { await TonicaoCloud.syncNow?.(); }); await S.page.waitForTimeout(4000);
+await S.page.evaluate(() => goPage('checkin')); await S.page.waitForTimeout(1000);
+await S.page.screenshot({ path: 'shots/40-aluno-checkin.png' });
+await S.page.evaluate(async c => { await studentCheckinByCode('stu1', c); }, code);
+await S.page.waitForTimeout(1500);
+const t = await S.page.evaluate(() => document.getElementById('toast')?.textContent || '');
+await S.page.evaluate(async () => { await TonicaoCloud.syncNow?.(); }); await S.page.waitForTimeout(5000);
+const att = await listar(`${A}/attendance`);
+ok('presença do aluno chegou ao banco', att.length >= 1, t + ' | docs=' + att.length);
+await S.page.screenshot({ path: 'shots/41-aluno-pos-checkin.png' });
+// professor puxa e vê
+await P.page.evaluate(async () => { await TonicaoCloud.syncNow?.(); }); await P.page.waitForTimeout(5000);
+await P.page.evaluate(() => goPage('checkin')); await P.page.waitForTimeout(1500);
+const corpoP = (await P.page.textContent('body')).replace(/\s+/g, ' ');
+ok('professor vê o Aluno Teste no check-in', /Aluno Teste/.test(corpoP));
+await P.page.screenshot({ path: 'shots/42-prof-checkin.png', fullPage: true });
+ok('sem erro de JavaScript', ![...P.erros, ...S.erros].some(e => e.startsWith('ERRO JS')), [...P.erros, ...S.erros].filter(e => e.startsWith('ERRO JS')).join(' | '));
+console.log(res.join('\n'));
+await P.b.close(); await S.b.close();

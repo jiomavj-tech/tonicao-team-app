@@ -10,7 +10,7 @@ html=html.replace(/\{\{MOD:([\w.\-]+)\}\}/g,(m,name)=>{
 });
 fs.writeFileSync(OUT,html);
 // o cache do Service Worker acompanha a versão do app
-const v=(html.match(/offline-first • (v0\.\d+(?:\.\d+)?)/)||[])[1];
+const v=(html.match(/id="topSubtitle">[^<]*?(v0\.\d+(?:\.\d+)?)</)||[])[1];
 if(v){
   const sw=fs.readFileSync("sw.js","utf8").replace(/tonicao-v[\d.]+/g,"tonicao-"+v+".0");
   fs.writeFileSync("sw.js",sw);

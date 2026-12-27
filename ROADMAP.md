@@ -1,16 +1,8 @@
-# ROADMAP — após v0.22
+# Próximos passos (dezembro de 2026)
 
-## Próximo: homologação real
-1. Publicar backend.
-2. Configurar `apiBase`.
-3. Dois celulares: Professor → convite → aluno completa → Professor confirma.
-4. Testar check-in após 21h (data local).
-5. Testar offline → online.
-6. Reiniciar backend e confirmar persistência.
-
-## Depois da homologação
-- LGPD/privacidade e consentimento Kids;
-- preferências de notificações;
-- secure storage com Capacitor;
-- PostgreSQL para múltiplas academias;
-- testes Playwright/E2E automatizados.
+1. **Play Store:** versão separada `play-store` (PR 1) com o app Android pronto;
+   falta a conta de desenvolvedor, a chave e o teste fechado com 12 alunos por 14 dias.
+2. **Endereço próprio:** decidir se o app fica em `github.io` ou ganha endereço próprio
+   antes da Play Store (o endereço do app Android não muda depois).
+3. **Pagamento do dependente novo:** o filho aprovado nasce com pagamento "verificar",
+   então o check-in dele só passa depois que o Professor libera.

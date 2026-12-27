@@ -1,0 +1,4 @@
+node_modules/
+shots/
+*.json.tmp
+varredura-*.json

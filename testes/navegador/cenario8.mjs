@@ -1,0 +1,23 @@
+// Graduação: professor dá um grau ao Aluno Teste e o aluno vê na própria tela.
+import { abrir, entrar, ler } from './lib.mjs';
+const res = []; const ok = (n, c, x = '') => res.push(`${c ? 'OK   ' : 'FALHA'} ${n}${x ? ' — ' + x : ''}`);
+const A = 'academies/tonicao-sul-ilha';
+const P = await abrir();
+await entrar(P.page, 'prof@teste.com', 'senha123');
+const antes = await P.page.evaluate(async () => { const s = await DB.getOne('students', 'stu1'); return s ? s.belt + '/' + s.stripes : 'sem ficha'; });
+await P.page.evaluate(async () => { await completeGraduationModal('stu1'); });
+await P.page.waitForTimeout(400);
+await P.page.selectOption('#gradType', 'grau'); await P.page.fill('#gradStripe', '3'); await P.page.fill('#gradProfessor', 'Fernando');
+await P.page.evaluate(async () => { await saveGraduation('stu1', ''); });
+await P.page.waitForTimeout(1200);
+await P.page.evaluate(async () => { await TonicaoCloud.syncNow?.(); }); await P.page.waitForTimeout(5000);
+const pub = await ler(`${A}/studentsPublic/stu1`);
+const j = pub?.fields?.json?.stringValue ? JSON.parse(pub.fields.json.stringValue) : {};
+ok('grau salvo no servidor', j.stripes === 3, `antes=${antes} agora=${j.belt}/${j.stripes}`);
+const S = await abrir();
+await entrar(S.page, 'aluno@teste.com', 'senha123');
+await S.page.evaluate(async () => { await TonicaoCloud.syncNow?.(); await renderAll(); }); await S.page.waitForTimeout(3000);
+const corpo = (await S.page.textContent('body')).replace(/\s+/g, ' ');
+ok('aluno vê o 3º grau na tela dele', /3 grau/.test(corpo), (corpo.match(/\w+ • \d grau\(s\)[^•]*/) || [''])[0]);
+ok('sem erro de JavaScript', ![...P.erros, ...S.erros].some(e => e.startsWith('ERRO JS')), [...P.erros, ...S.erros].filter(e => e.startsWith('ERRO JS')).join(' | '));
+console.log(res.join('\n')); await P.b.close(); await S.b.close();

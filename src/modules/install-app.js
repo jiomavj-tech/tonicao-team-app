@@ -77,7 +77,7 @@
     showModal(`<h3>📲 ${p.titulo}</h3>
       <p class="small muted">Instalar deixa o app com ícone próprio, abrindo em tela cheia e sem a barra do navegador.</p>
       <div class="list">${p.passos.map((x,i)=>`<div class="list-item" style="cursor:default">
-        <div class="icon">${i+1}</div><div class="meta"><strong>${x}</strong></div></div>`).join("")}</div>
+        <div class="icon">${i+1}</div><div class="meta"><span class="passo-instalar">${x}</span></div></div>`).join("")}</div>
       ${p.nota?`<div class="notice small" style="margin-top:10px">${p.nota}</div>`:""}
       <button class="btn secondary full" style="margin-top:12px" onclick="closeModal()">Entendi</button>`);
   };
@@ -147,7 +147,7 @@
         <p class="small muted" style="text-align:center">Falta só isto para começar. Instalado, ele abre em tela cheia, carrega mais rápido e funciona sem internet no tatame.</p>
         ${android?`<button class="btn primary full" style="margin-top:14px" onclick="instalarAppV051()">Instalar agora</button>`:
         `<div class="list" style="margin-top:14px">${p.passos.map((x,i)=>`<div class="list-item" style="cursor:default">
-          <div class="icon">${i+1}</div><div class="meta"><strong>${x}</strong></div></div>`).join("")}</div>
+          <div class="icon">${i+1}</div><div class="meta"><span class="passo-instalar">${x}</span></div></div>`).join("")}</div>
         ${p.nota?`<div class="notice small" style="margin-top:10px">${p.nota}</div>`:""}`}
         <button class="btn ${android?"secondary":"primary"} full" style="margin-top:10px" onclick="conferirInstalacaoV051()">Já instalei</button>
         ${repetindo?`<button class="btn secondary full" style="margin-top:8px" onclick="naoMostrarInstalarV051()">Já instalei — não mostrar mais</button>

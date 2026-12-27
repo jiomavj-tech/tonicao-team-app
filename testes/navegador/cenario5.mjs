@@ -1,0 +1,20 @@
+// Autocadastro -> professor aprova -> conta do aluno liberada -> aluno entra.
+import { abrir, entrar, listar } from './lib.mjs';
+const res = []; const ok = (n, c, x = '') => res.push(`${c ? 'OK   ' : 'FALHA'} ${n}${x ? ' — ' + x : ''}`);
+const A = 'academies/tonicao-sul-ilha';
+const P = await abrir();
+await entrar(P.page, 'prof@teste.com', 'senha123');
+const r = await P.page.evaluate(async () => { await refreshRemoteRegistrationRequests(); const l = (await DB.getAll('registrationRequests')).filter(x => /João/.test(x.name) && x.status === 'pending'); if (!l[0]) return 'sem pedido'; await approveRegistrationRequest(l[0].id); return 'ok ' + l[0].id; });
+await P.page.waitForTimeout(2500);
+const t = await P.page.evaluate(() => document.getElementById('toast')?.textContent || '');
+await P.page.screenshot({ path: 'shots/50-aprovou.png' });
+ok('professor aprovou o pedido', r.startsWith('ok'), r + ' | ' + t);
+await P.page.evaluate(async () => { await TonicaoCloud.syncNow?.(); }); await P.page.waitForTimeout(5000);
+const m = (await listar(`${A}/members`)).find(d => d.fields.email?.stringValue === 'joao@teste.com');
+ok('conta do João liberada e ligada à ficha', m?.fields?.active?.booleanValue === true && !!m?.fields?.studentId?.stringValue, JSON.stringify({ active: m?.fields?.active, sid: m?.fields?.studentId }));
+const S = await abrir();
+await entrar(S.page, 'joao@teste.com', 'Jiu12345!');
+const corpo = (await S.page.textContent('body')).replace(/\s+/g, ' ');
+ok('João entra e vê a própria ficha', /Aluno • v0/.test(corpo) && /João/.test(corpo), corpo.slice(0, 250));
+await S.page.screenshot({ path: 'shots/51-joao.png' });
+console.log(res.join('\n')); await P.b.close(); await S.b.close();
