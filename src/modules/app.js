@@ -721,10 +721,17 @@ async function approveRegistrationRequest(requestId){
   /* v0.63: se a pessoa criou a conta no próprio cadastro, aprovar o cadastro
      também libera o acesso dela. Sem isto ficaria aguardando liberação para sempre. */
   let ligou=false;
-  if(student.email&&window.TonicaoFirebase?.configured){
+  /* v0.70: pedido antigo, sem e-mail: procura a conta pendente com exatamente o
+     mesmo nome. Só liga se houver UMA — com duas ou nenhuma, fica a oferta manual. */
+  const normNome=v=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/gi,"").replace(/\s+/g," ").trim().toLowerCase();
+  if(window.TonicaoFirebase?.configured&&(student.email||r.source==="self")){
     try{
       const lista=DB.clean(await TonicaoRemoteAuth.listRemoteUsers()).users||[];
-      const conta=lista.find(u=>String(u.email||"").toLowerCase()===String(student.email).toLowerCase());
+      let conta=student.email?lista.find(u=>String(u.email||"").toLowerCase()===String(student.email).toLowerCase()):null;
+      if(!conta&&!student.email){
+        const pendentes=lista.filter(u=>u.role==="aluno"&&!u.active&&!u.studentId&&normNome(u.name)&&normNome(u.name)===normNome(student.name));
+        if(pendentes.length===1){conta=pendentes[0];if(conta.email){student.email=conta.email;await DB.put("students",student)}}
+      }
       if(conta&&!conta.studentId){
         await TonicaoRemoteAuth.approveGoogleUser({userId:conta.id,role:"aluno",studentId:student.id});
         ligou=true;
@@ -2933,7 +2940,7 @@ async function applyAuthRole(){
 function authRoleLabel(u){return TonicaoAuth.ROLE_LABEL[u?.role]||"Usuário";}
 
 async function renderAll(){const authUser=await applyAuthRole();if(!authUser)return;await processInviteFromUrl();const settings=await getSettings();if(!(await renderAcademyAccessGate(authUser)))return;document.getElementById("roleSelect").value=settings.role;document.querySelector(".brand h1").textContent=`${settings.academyName||settings.academy||"Tonicão Team"} ${settings.unitName||settings.unit?"• "+(settings.unitName||settings.unit):""}`;
-document.getElementById("topSubtitle").textContent=`${authRoleLabel(authUser)} • v0.69`;if(settings.role==="professor")await renderProfessorHome();else await renderStudentHome();await renderCheckin();await renderStudents();await renderGraduation();await renderMore(currentMoreMode||"menu");updateGlobalBack();await TonicaoNotifications?.syncInbox?.({showDevice:true});if(settings.role==="professor")dispatchDeviceAlerts(false)}
+document.getElementById("topSubtitle").textContent=`${authRoleLabel(authUser)} • v0.70`;if(settings.role==="professor")await renderProfessorHome();else await renderStudentHome();await renderCheckin();await renderStudents();await renderGraduation();await renderMore(currentMoreMode||"menu");updateGlobalBack();await TonicaoNotifications?.syncInbox?.({showDevice:true});if(settings.role==="professor")dispatchDeviceAlerts(false)}
 document.getElementById("roleSelect").addEventListener("change",()=>{});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 (async()=>{await ensureSeed();await ensureProductionCleanV22();try{const _s=await getSettings();if(!_s.sanitizedV021){await DB.sanitizeAllStores();const s2=await getSettings();s2.sanitizedV021=true;await DB.rawPut("settings",s2)}}catch(e){console.warn("Limpeza v0.23",e)}await ensureDefaultV05Data();await ensurePilotHistoryV08();await ensurePilotTimelineV09();await ensureGraduationTracksV14();await ensureOfficialMaterialsV18();await ensureRoleHierarchyV16();await ensureV027Migrations();if(await renderAuthGate())await renderAll()})();

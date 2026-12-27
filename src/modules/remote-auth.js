@@ -216,9 +216,10 @@ const TonicaoRemoteAuth=(()=>{
       await ref.update(patch);return getRegistrationInvite(token)
     }catch(e){throw e?.code?friendly(e):e}
   }
+  // v0.70: o e-mail vai junto, para o Professor aprovar e já liberar a conta que o aluno criou.
   async function submitRegistrationRequest(payload){
     need();const id=randomToken();
-    const req={name:limpo(payload.name||"",120),phone:limpo(payload.phone||"",40),birth:limpo(payload.birth||"",10),graduationTrack:payload.graduationTrack==="kids"?"kids":"adulto",guardianName:limpo(payload.guardianName||"",120),guardianPhone:limpo(payload.guardianPhone||"",40),note:limpo(payload.note||"",300),privacyConsentAt:limpo(payload.privacyConsentAt||"",40),guardianConsentAt:limpo(payload.guardianConsentAt||"",40),status:"pending",source:"self",inviteToken:id,createdAt:new Date().toISOString()};
+    const req={name:limpo(payload.name||"",120),phone:limpo(payload.phone||"",40),email:limpo(String(payload.email||"").trim().toLowerCase(),200),birth:limpo(payload.birth||"",10),graduationTrack:payload.graduationTrack==="kids"?"kids":"adulto",guardianName:limpo(payload.guardianName||"",120),guardianPhone:limpo(payload.guardianPhone||"",40),note:limpo(payload.note||"",300),privacyConsentAt:limpo(payload.privacyConsentAt||"",40),guardianConsentAt:limpo(payload.guardianConsentAt||"",40),status:"pending",source:"self",inviteToken:id,createdAt:new Date().toISOString()};
     try{await inv().doc(id).set({...req,...F.meta()});return {request:{...req,id}}}catch(e){throw friendly(e)}
   }
   async function deleteRegistrationInvite(token){
