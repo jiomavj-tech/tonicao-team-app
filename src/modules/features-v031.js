@@ -130,7 +130,7 @@
   }
   function readyRow({s,target,pct,inPrep,reminderDue}){
     return `<div class="list-item" style="cursor:default">${studentAvatar(s)}<div class="meta" style="flex:1"><strong>${esc(s.name)}</strong>
-      <span class="small muted">${esc(s.belt)} • ${Number(s.stripes||0)} grau(s) • ${s.classesInBelt||0}/${target} treinos (${pct}%)${reminderDue?" • ⏰ reavaliação chegou":""}${inPrep?" • 📘 já em preparação":""}</span></div>
+      <span class="small muted">${esc(s.belt)} • ${grausTxt(Number(s.stripes||0))} • ${s.classesInBelt||0}/${target} treinos (${pct}%)${reminderDue?" • ⏰ reavaliação chegou":""}${inPrep?" • 📘 já em preparação":""}</span></div>
       ${inPrep?`<button class="btn secondary" onclick="closeModal();goPage('graduation')">Ver</button>`:`<button class="btn primary" onclick="closeModal();releaseExam('${esc(s.id)}')">Liberar preparação</button>`}</div>`;
   }
   window.readyModalV031=async function(){

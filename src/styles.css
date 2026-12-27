@@ -360,3 +360,9 @@ body.auth-locked,body.install-locked{overflow:hidden}
 /* v0.25.1: janelas e avisos sempre acima da tela de entrada */
 .modal-backdrop{z-index:2000!important}
 .toast{z-index:3000!important}
+
+/* v0.82: alvos de toque com pelo menos 48 px (recomendação de acessibilidade do Android/Play Store) */
+.btn{min-height:48px}
+.mini-btn{min-height:40px;padding:8px 12px}
+.top-back,.v024-share-top,#accountBtn{min-width:48px!important;height:48px!important}
+details>summary{padding:12px 0;cursor:pointer}
