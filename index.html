@@ -408,7 +408,7 @@ details>summary{padding:12px 0;cursor:pointer}
       <img class="brand-logo" src="./assets/logo-tonicao-tela.jpg" alt="Tonicão Team">
       <div class="brand">
         <h1>Tonicão Team Sul da Ilha</h1>
-        <p id="topSubtitle">v0.95</p>
+        <p id="topSubtitle">v0.96</p>
       </div>
       <div class="spacer"></div>
       <button id="accountBtn" onclick="accountMenu()" aria-label="Minha conta" title="Minha conta"
@@ -4786,7 +4786,7 @@ async function applyAuthRole(){
 function authRoleLabel(u){return TonicaoAuth.ROLE_LABEL[u?.role]||"Usuário";}
 
 async function renderAll(){const authUser=await applyAuthRole();if(!authUser)return;await processInviteFromUrl();const settings=await getSettings();if(!(await renderAcademyAccessGate(authUser)))return;document.getElementById("roleSelect").value=settings.role;document.querySelector(".brand h1").textContent=`${settings.academyName||settings.academy||"Tonicão Team"} ${settings.unitName||settings.unit?"• "+(settings.unitName||settings.unit):""}`;
-document.getElementById("topSubtitle").textContent=`${authRoleLabel(authUser)} • v0.95`;if(settings.role==="professor")await renderProfessorHome();else await renderStudentHome();await renderCheckin();await renderStudents();await renderGraduation();await renderMore(currentMoreMode||"menu");updateGlobalBack();await TonicaoNotifications?.syncInbox?.({showDevice:true});if(settings.role==="professor")dispatchDeviceAlerts(false)}
+document.getElementById("topSubtitle").textContent=`${authRoleLabel(authUser)} • v0.96`;if(settings.role==="professor")await renderProfessorHome();else await renderStudentHome();await renderCheckin();await renderStudents();await renderGraduation();await renderMore(currentMoreMode||"menu");updateGlobalBack();await TonicaoNotifications?.syncInbox?.({showDevice:true});if(settings.role==="professor")dispatchDeviceAlerts(false)}
 document.getElementById("roleSelect").addEventListener("change",()=>{});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 (async()=>{await ensureSeed();await ensureProductionCleanV22();try{const _s=await getSettings();if(!_s.sanitizedV021){await DB.sanitizeAllStores();const s2=await getSettings();s2.sanitizedV021=true;await DB.rawPut("settings",s2)}}catch(e){console.warn("Limpeza v0.23",e)}await ensureDefaultV05Data();await ensurePilotHistoryV08();await ensurePilotTimelineV09();await ensureGraduationTracksV14();await ensureOfficialMaterialsV18();await ensureRoleHierarchyV16();await ensureV027Migrations();if(await renderAuthGate())await renderAll()})();
@@ -7972,7 +7972,7 @@ window.addEventListener("load",()=>setTimeout(async()=>{
   window.pedidosExclusaoV075=pedidos;
 
   window.concluirExclusaoV075=async function(uid){
-    if(!confirm("Confirma que a ficha e os dados pessoais desta pessoa já foram apagados ou arquivados?"))return;
+    if(!confirm("Confirma que a ficha e os dados pessoais desta pessoa já foram apagados?"))return;
     try{
       await F().acad().collection("deletionRequests").doc(uid).update({status:"done",doneAt:new Date().toISOString(),doneBy:F().auth.currentUser.uid,...F().meta()});
       toast("Pedido marcado como resolvido.");try{await renderAll()}catch(e){}
@@ -7985,10 +7985,11 @@ window.addEventListener("load",()=>setTimeout(async()=>{
     const lista=await pedidos();if(!lista.length)return "";
     const fichas=await getStudents().catch(()=>[]),nome=id=>fichas.find(s=>s.id===id)?.name||"";
     return `<div class="card" data-exclusao-v075="1" style="border-left:4px solid #dc2626;margin-top:12px"><h3>🗑️ Pedidos de exclusão de conta <span class="pill red">${lista.length}</span></h3>
-      <p class="small muted">A conta de acesso já foi apagada pelo próprio aluno. Falta apagar ou arquivar a ficha e os dados pessoais (até 15 dias).</p>
-      <div class="list">${lista.map(p=>`<div class="list-item" style="cursor:default"><div class="icon">🗑️</div>
-        <div class="meta" style="flex:1"><strong>${escX(p.name||p.email||"Sem nome")}</strong><span class="small muted">${escX(p.email||"")}${p.studentId?` • ficha: ${escX(nome(p.studentId)||p.studentId)}`:""}${(p.dependentStudentIds||[]).length?` • dependentes: ${escX((p.dependentStudentIds||[]).map(id=>nome(id)||id).join(", "))}`:""}</span></div>
-        <button class="btn secondary" onclick="concluirExclusaoV075('${escX(p.id)}')">Resolvido</button></div>`).join("")}</div></div>`;
+      <p class="small muted">A conta de acesso já foi apagada pelo próprio aluno. Falta apagar a ficha e os dados pessoais em até 15 dias: toque em "Apagar ficha" e escolha "Excluir de vez". Depois, "Resolvido".</p>
+      <div class="list">${lista.map(p=>`<div class="list-item conta-linha" style="cursor:default"><div class="icon">🗑️</div>
+        <div class="meta" style="flex:1;min-width:0"><strong>${escX(p.name||p.email||"Sem nome")}</strong><span class="small muted">${escX(p.email||"")}${p.studentId?` • ficha: ${escX(nome(p.studentId)||p.studentId)}`:""}${(p.dependentStudentIds||[]).length?` • dependentes: ${escX((p.dependentStudentIds||[]).map(id=>nome(id)||id).join(", "))}`:""}</span></div>
+        <div class="conta-acoes">${[p.studentId,...(p.dependentStudentIds||[])].filter(id=>id&&nome(id)).map(id=>`<button class="btn danger" onclick="zonaPerigoAlunoV058('${escX(id)}')">Apagar ficha${(p.dependentStudentIds||[]).length?`: ${escX(String(nome(id)).split(" ")[0])}`:""}</button>`).join("")}
+        <button class="btn secondary" onclick="concluirExclusaoV075('${escX(p.id)}')">Resolvido</button></div></div>`).join("")}</div></div>`;
   }
 
   const baseStudents=window.renderStudents;
@@ -8012,7 +8013,7 @@ window.addEventListener("load",()=>setTimeout(async()=>{
         const host=document.getElementById("home");
         if(host&&!host.querySelector("[data-exclusao-home-v075]")){
           const n=(await pedidos()).length;
-          if(n)host.insertAdjacentHTML("afterbegin",`<div class="notice payment" data-exclusao-home-v075="1" style="margin-bottom:12px;cursor:pointer" onclick="goPage('students')"><strong>🗑️ ${n} pedido${n>1?"s":""} de exclusão de conta</strong><div class="small">Apague ou arquive a ficha em até 15 dias. Toque para abrir Alunos.</div></div>`);
+          if(n)host.insertAdjacentHTML("afterbegin",`<div class="notice payment" data-exclusao-home-v075="1" style="margin-bottom:12px;cursor:pointer" onclick="goPage('students')"><strong>🗑️ ${n} pedido${n>1?"s":""} de exclusão de conta</strong><div class="small">Apague a ficha em até 15 dias. Toque para abrir Alunos.</div></div>`);
         }
       }catch(e){}
       return r;

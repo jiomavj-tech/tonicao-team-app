@@ -36,6 +36,11 @@ ok('aviso do pedido no Início do professor', await P.page.locator('[data-exclus
 await P.page.evaluate(async () => { goPage('students'); await renderStudents(); }); await P.page.waitForTimeout(2500);
 ok('professor vê o pedido na aba Alunos', await P.page.locator('[data-exclusao-v075]').count() === 1 && /Paulo Saída/.test(await P.page.textContent('[data-exclusao-v075]')));
 await P.page.screenshot({ path: 'shots/102-prof-pedido.png' });
+const botaoApagar = P.page.locator('[data-exclusao-v075] button', { hasText: 'Apagar ficha' }).first();
+ok('pedido tem o botão Apagar ficha', await botaoApagar.count() === 1);
+if (await botaoApagar.count()) { await botaoApagar.click(); await P.page.waitForTimeout(800); }
+ok('Apagar ficha abre a tela de Excluir de vez', /Excluir de vez/.test(await P.page.textContent('#modal').catch(() => '')));
+await P.page.evaluate(() => { try { closeModal() } catch (e) {} });
 await P.page.evaluate(async u => { await concluirExclusaoV075(u); }, uid); await P.page.waitForTimeout(2000);
 ok('professor marca como resolvido', (await ler(`${A}/deletionRequests/${uid}`))?.fields?.status?.stringValue === 'done');
 ok('sem erro de JavaScript', ![...P.erros, ...S.erros].some(e => e.startsWith('ERRO JS')), [...P.erros, ...S.erros].filter(e => e.startsWith('ERRO JS')).join(' | '));
